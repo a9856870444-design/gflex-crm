@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GFLEX — Архитектура CRM v3</title>
+<style>
+  :root{--bg:#0f172a;--panel:#1e293b;--panel2:#273449;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--accent2:#22d3ee;--ok:#22c55e;--warn:#f59e0b;--danger:#ef4444;--b2c:#8b5cf6;--b2b:#0ea5e9;--b2g:#f97316;--border:#334155}
+  *{box-sizing:border-box}
+  body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.5}
+  .header{padding:20px 24px 12px;border-bottom:1px solid var(--border)}
+  h1{font-size:20px;margin:0 0 4px;color:#fff}
+  h2{font-size:16px;margin:20px 0 10px;color:var(--accent)}
+  h3{font-size:13px;margin:16px 0 6px;color:var(--accent2)}
+  .sub{color:var(--muted);font-size:12px}
+  .tabs{display:flex;flex-wrap:wrap;gap:4px;padding:10px 24px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10}
+  .tab{background:transparent;border:1px solid var(--border);color:var(--muted);padding:6px 12px;border-radius:16px;cursor:pointer;font-size:12px;font-weight:600;transition:all .15s}
+  .tab:hover{color:#fff;border-color:var(--accent)}
+  .tab.active{background:var(--accent);color:#0f172a;border-color:var(--accent)}
+  .tab.b2c.active{background:var(--b2c);color:#fff}
+  .tab.b2b.active{background:var(--b2b);color:#fff}
+  .tab.b2g.active{background:var(--b2g);color:#fff}
+  .tab.p.active{background:var(--ok);color:#0f172a}
+  .tab.r.active{background:var(--warn);color:#0f172a}
+  .panel{display:none;padding:20px 24px;max-width:960px;margin:0 auto}
+  .panel.active{display:block}
+  .flow{display:flex;flex-direction:column;align-items:center}
+  .stage{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px 14px;width:100%;max-width:740px;border-left:4px solid var(--accent)}
+  .stage .name{font-weight:600;color:#fff;margin-bottom:4px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+  .stage .desc{color:var(--muted);font-size:11px;margin-bottom:6px}
+  .metrics{display:flex;flex-wrap:wrap;gap:5px}
+  .m{display:inline-flex;align-items:center;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600;white-space:nowrap}
+  .m.sla{background:rgba(56,189,248,.15);color:#7dd3fc}
+  .m.rem{background:rgba(245,158,11,.15);color:#fcd34d}
+  .m.esc{background:rgba(239,68,68,.15);color:#fca5a5}
+  .m.kpi{background:rgba(34,197,94,.15);color:#86efac}
+  .m.in{background:rgba(139,92,246,.2);color:#c4b5fd}
+  .m.out{background:rgba(34,211,238,.2);color:#67e8f9}
+  .m.trig{background:rgba(34,211,238,.25);color:#67e8f9;border:1px dashed #22d3ee}
+  .m.warn{background:rgba(245,158,11,.25);color:#fbbf24;border:1px dashed #f59e0b}
+  .arrow{color:var(--muted);font-size:12px;margin:3px 0;line-height:1}
+  .arrow.cond{color:var(--warn);font-weight:600}
+  .diamond{position:relative;width:100%;max-width:740px;margin:8px 0;display:flex;justify-content:center}
+  .diamond .box{background:rgba(245,158,11,.12);border:2px solid var(--warn);border-radius:10px;padding:12px 18px;text-align:center;font-weight:600;color:#fcd34d;font-size:13px;width:100%;max-width:440px}
+  .diamond .box small{display:block;font-weight:400;color:var(--muted);font-size:11px;margin-top:4px}
+  .split2{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:740px;margin:6px 0}
+  .split2 .col{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:11px}
+  .split2 .col .t{font-weight:600;margin-bottom:2px;color:#fff}
+  .split2 .col.yes{border-left:3px solid var(--ok)}
+  .split2 .col.no{border-left:3px solid var(--danger)}
+  .split{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;width:100%;max-width:740px;margin:6px 0}
+  .bc{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:11px}
+  .bc .t{font-weight:600;margin-bottom:2px;color:#fff}
+  .bc .d{color:var(--muted);font-size:10px}
+  table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:12px}
+  th,td{padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+  th{background:var(--panel2);color:#fff;font-size:11px;text-transform:uppercase}
+  td:first-child{font-weight:600;color:#fff}
+  tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+  .note{background:rgba(245,158,11,.1);border-left:3px solid var(--warn);padding:8px 12px;border-radius:6px;font-size:12px;color:#fcd34d;margin:6px 0}
+  .note.ok{background:rgba(34,197,94,.1);border-color:var(--ok);color:#86efac}
+  .note.bad{background:rgba(239,68,68,.1);border-color:var(--danger);color:#fca5a5}
+  .note.info{background:rgba(139,92,246,.1);border-color:var(--b2c);color:#c4b5fd}
+  .links{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:12px;color:var(--muted);margin:8px 0;max-width:740px;width:100%}
+  .links b{color:#fff}
+  .links ul{margin:4px 0 0 0;padding-left:16px}
+  .links li{margin-bottom:3px}
+  .footer{text-align:center;color:var(--muted);font-size:11px;padding:20px;border-top:1px solid var(--border);margin-top:24px}
+
+  /* KPI cards */
+  .dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:8px 0}
+  .kpi-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px}
+  .kpi-card .label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+  .kpi-card .value{font-size:22px;font-weight:700;color:#fff;margin:6px 0 2px}
+  .kpi-card .sub{font-size:11px;color:var(--muted)}
+  .kpi-card .delta{font-size:11px;font-weight:600;margin-top:2px}
+  .kpi-card .delta.up{color:#86efac}
+  .kpi-card .delta.down{color:#fca5a5}
+  .bar{height:6px;background:rgba(255,255,255,.08);border-radius:3px;margin-top:8px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:3px}
+  .bar-fill.ok{background:var(--ok)}
+  .bar-fill.warn{background:var(--warn)}
+  .bar-fill.bad{background:var(--danger)}
+
+  /* Funnel */
+  .funnel-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px}
+  .funnel-row .lbl{width:140px;color:var(--muted)}
+  .funnel-row .bar-wrap{flex:1;height:24px;background:rgba(255,255,255,.04);border-radius:4px;position:relative;overflow:hidden}
+  .funnel-row .bar-val{height:100%;display:flex;align-items:center;padding-left:8px;color:#fff;font-weight:600;font-size:11px}
+  .funnel-row .num{width:70px;text-align:right;font-weight:600;color:#fff}
+  .funnel-row .conv{width:60px;text-align:right;color:var(--muted);font-size:11px}
+
+  /* Alerts */
+  .alert{display:flex;gap:8px;padding:10px 12px;border-radius:8px;margin-bottom:8px;font-size:12px;align-items:flex-start}
+  .alert.danger{background:rgba(239,68,68,.1);border-left:3px solid var(--danger);color:#fca5a5}
+  .alert.warn{background:rgba(245,158,11,.1);border-left:3px solid var(--warn);color:#fcd34d}
+  .alert.ok{background:rgba(34,197,94,.1);border-left:3px solid var(--ok);color:#86efac}
+  .alert b{color:#fff}
+
+  /* Plan/fact */
+  .pf-row{display:grid;grid-template-columns:2fr 1fr 1fr 60px 80px;gap:8px;padding:8px;border-bottom:1px solid var(--border);align-items:center;font-size:12px}
+  .pf-row .name{font-weight:600;color:#fff}
+  .pf-row .num{text-align:right;font-variant-numeric:tabular-nums}
+  .pf-row .pct{text-align:right;font-weight:600}
+  .pf-row .status{text-align:center;padding:2px 6px;border-radius:10px;font-size:10px;font-weight:700;text-transform:uppercase}
+  .status.ok{background:rgba(34,197,94,.15);color:#86efac}
+  .status.warn{background:rgba(245,158,11,.15);color:#fcd34d}
+  .status.bad{background:rgba(239,68,68,.15);color:#fca5a5}
+  .legend-pf{display:flex;gap:12px;font-size:11px;color:var(--muted);margin:6px 0 12px;flex-wrap:wrap}
+  .legend-pf span{display:inline-flex;align-items:center;gap:4px}
+  .legend-pf i{width:10px;height:10px;border-radius:2px;display:inline-block}
+
+  /* Logic check */
+  .check-row{display:grid;grid-template-columns:30px 1fr 90px 200px;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);align-items:center;font-size:12px}
+  .check-row .n{font-weight:700;color:var(--muted)}
+  .check-row .t{color:#fff}
+  .check-row .s{padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;text-align:center;text-transform:uppercase}
+  .check-row .s.ok{background:rgba(34,197,94,.15);color:#86efac}
+  .check-row .s.fix{background:rgba(56,189,248,.15);color:#7dd3fc}
+  .check-row .s.warn{background:rgba(245,158,11,.15);color:#fcd34d}
+  .check-row .where{color:var(--muted);font-size:11px}
+
+/* Period switcher (report tab) */
+.period-switch { display:inline-flex; gap:4px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1); border-radius:8px; padding:3px; }
+.period-btn { background:transparent; border:none; color:#94a3b8; padding:5px 12px; border-radius:6px; font:inherit; font-size:12px; font-weight:600; cursor:pointer; }
+.period-btn:hover { color:#e2e8f0; }
+.period-btn.active { background:#38bdf8; color:#0b1220; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>GFLEX — Архитектура коммерческого блока в Битрикс24 · v3</h1>
+  <div class="sub">Логика · связи · подстатусы · рабочие часы · отчёт руководителя · KPI план/факт</div>
+</div>
+<div class="tabs">
+  <button class="tab active" data-tab="overview">Обзор</button>
+  <button class="tab" data-tab="lead">Лид</button>
+  <button class="tab b2c" data-tab="b2c">B2C</button>
+  <button class="tab b2b" data-tab="prof">B2B: Профессионал</button>
+  <button class="tab b2b" data-tab="sn">B2B: Снабженец</button>
+  <button class="tab b2b" data-tab="arch">B2B: Архитектор</button>
+  <button class="tab b2b" data-tab="dist">B2B: Дистрибьютор</button>
+  <button class="tab b2b" data-tab="ret">B2B: Розница</button>
+  <button class="tab b2g" data-tab="b2g">B2G: Тендер</button>
+  <button class="tab p" data-tab="samples">⟳ Образцы (триггер)</button>
+  <button class="tab" data-tab="cross">Сквозные + правила</button>
+  <button class="tab r" data-tab="report">📊 Отчёт руководителя</button>
+  <button class="tab r" data-tab="kpi">KPI план/факт</button>
+</div>
+
+<div class="panel" id="lead">
+  <h2>📋 Лид — структура для отдела маркетинга</h2>
+  <div class="sub">Первичное обращение до квалификации. Здесь фиксируются источник, UTM, контакт, квалификация и передача в сделку. Ключевая точка для сквозной аналитики.</div>
+
+  <h3>1. Назначение и место в архитектуре</h3>
+  <div class="note info">Лид — это <b>первичное обращение</b> до квалификации. Из лида создаются: <b>Компания + Контакт + Сделка</b> (для организации) или <b>Контакт + Сделка</b> (для физлица). При повторном заказе существующего клиента лид <b>не создаётся</b> — сделка создаётся сразу на «Счёт выставлен».</div>
+  <table>
+    <thead><tr><th>Параметр</th><th>Значение</th></tr></thead>
+    <tbody>
+      <tr><td>Объект</td><td>Лиды (стандартная сущность CRM)</td></tr>
+      <tr><td>Кто создаёт</td><td>Автоматически (сайт, почта, телефония, мессенджеры) или вручную</td></tr>
+      <tr><td>Кто квалифицирует</td><td>Менеджер по типу лида</td></tr>
+      <tr><td>Результат</td><td>Конвертация в сделку или отказ с причиной</td></tr>
+      <tr><td>Срок жизни</td><td>До квалификации или отказа</td></tr>
+      <tr><td>Связь со сделкой</td><td>1 лид → 1 сделка (при успешной квалификации)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>2. Структура полей</h3>
+  <h4 style="font-size:12px;color:var(--muted);margin:8px 0 4px">2.1. Идентификация</h4>
+  <table>
+    <thead><tr><th>Поле</th><th>Тип</th><th>Обязательное</th><th>Источник</th></tr></thead>
+    <tbody>
+      <tr><td>Название лида</td><td>Строка</td><td>Да</td><td>Автогенерация: «Лид [тип] [дата] [компания/контакт]»</td></tr>
+      <tr><td>Дата создания</td><td>Дата/время</td><td>Авто</td><td>Система</td></tr>
+      <tr><td>Дата первого касания</td><td>Дата/время</td><td>Авто</td><td>Робот при первом ответе</td></tr>
+      <tr><td>Ответственный</td><td>Пользователь</td><td>Да</td><td>Робот по типу/региону</td></tr>
+      <tr><td>Статус квалификации</td><td>Список</td><td>Да</td><td>Менеджер</td></tr>
+    </tbody>
+  </table>
+
+  <h4 style="font-size:12px;color:var(--muted);margin:8px 0 4px">2.2. Контактные данные</h4>
+  <table>
+    <thead><tr><th>Поле</th><th>Тип</th><th>Обязательное</th></tr></thead>
+    <tbody>
+      <tr><td>Имя контакта</td><td>Строка</td><td>Да</td></tr>
+      <tr><td>Телефон</td><td>Телефон</td><td>Да (или email)</td></tr>
+      <tr><td>Email</td><td>Email</td><td>Да (или телефон)</td></tr>
+      <tr><td>Компания</td><td>Строка</td><td>Для B2B / B2G</td></tr>
+      <tr><td>ИНН</td><td>Строка</td><td>Для ЮЛ РФ / ИП</td></tr>
+      <tr><td>Регион</td><td>Список</td><td>Да</td></tr>
+      <tr><td>Должность</td><td>Строка</td><td>Нет</td></tr>
+      <tr><td>Комментарий / запрос</td><td>Текст</td><td>Да</td></tr>
+    </tbody>
+  </table>
+
+  <h4 style="font-size:12px;color:var(--muted);margin:8px 0 4px">2.3. Маркетинговые поля (ключевые для отдела маркетинга)</h4>
+  <table>
+    <thead><tr><th>Поле</th><th>Тип</th><th>Обязательное</th><th>Что даёт</th></tr></thead>
+    <tbody>
+      <tr><td>Источник</td><td>Список</td><td>Да</td><td>Сайт / Почта / Телефония / Мессенджер / Выставка / Партнёр / Тендер / Реклама / Рекомендация</td></tr>
+      <tr><td>Канал</td><td>Список</td><td>Да</td><td>Конкретный канал внутри источника</td></tr>
+      <tr><td>UTM-source</td><td>Строка</td><td>Для рекламы</td><td>Источник трафика</td></tr>
+      <tr><td>UTM-medium</td><td>Строка</td><td>Для рекламы</td><td>Тип трафика (cpc, email, social)</td></tr>
+      <tr><td>UTM-campaign</td><td>Строка</td><td>Для рекламы</td><td>Название кампании</td></tr>
+      <tr><td>UTM-term</td><td>Строка</td><td>Для рекламы</td><td>Ключевое слово</td></tr>
+      <tr><td>UTM-content</td><td>Строка</td><td>Для рекламы</td><td>Группа объявлений / креатив</td></tr>
+      <tr><td>Реферер</td><td>Строка</td><td>Авто</td><td>Откуда пришёл (для сайта)</td></tr>
+      <tr><td>Страница входа</td><td>Строка</td><td>Авто</td><td>URL, с которого оставлена заявка</td></tr>
+      <tr><td>Рекламная кампания</td><td>Привязка</td><td>Для рекламы</td><td>Связь с кампанией в рекламном кабинете</td></tr>
+      <tr><td>Стоимость лида</td><td>Число</td><td>Расчётное</td><td>Бюджет кампании / количество лидов</td></tr>
+      <tr><td>Скоринг</td><td>Список</td><td>Да</td><td>A / B / C — приоритет обработки</td></tr>
+    </tbody>
+  </table>
+
+  <h4 style="font-size:12px;color:var(--muted);margin:8px 0 4px">2.4. Классификация</h4>
+  <table>
+    <thead><tr><th>Поле</th><th>Тип</th><th>Обязательное</th><th>Значения</th></tr></thead>
+    <tbody>
+      <tr><td>Модель продаж</td><td>Список</td><td>Да</td><td>B2B / B2C / B2G</td></tr>
+      <tr><td>Тип лида</td><td>Список</td><td>Да</td><td>Конечник / Профессионал / Снабженец / Архитектор / Дистрибьютор / Розница / Госзаказчик</td></tr>
+      <tr><td>Тип клиента</td><td>Список</td><td>Да</td><td>ЮЛ РФ / ИП / Нерезидент / Обособленное подразделение / Физлицо</td></tr>
+      <tr><td>Отрасль</td><td>Список</td><td>Для B2B</td><td>Стеклопакеты / Фасады / Кровля / Огнезащита / Общестрой / Прочее</td></tr>
+      <tr><td>Потенциал</td><td>Список</td><td>Да</td><td>A (высокий) / B (средний) / C (низкий)</td></tr>
+      <tr><td>Текущий поставщик</td><td>Строка</td><td>Нет</td><td>Конкурент</td></tr>
+    </tbody>
+  </table>
+
+  <h3>3. Стадии лида</h3>
+  <div class="flow">
+    <div class="stage"><div class="name">1. Новый</div><div class="desc">Только что поступил</div><div class="metrics"><span class="m sla">SLA по типу</span><span class="m rem">REM за 15 мин до SLA</span><span class="m esc">ESC +30 мин → рук. ОП</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">2. В работе (квалификация)</div><div class="desc">Менеджер выясняет потребность, регион, объём, проект</div><div class="metrics"><span class="m sla">SLA квалификации 24 ч</span><span class="m kpi">KPI: полнота полей</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="split2">
+      <div class="col yes"><div class="t">✔ Квалифицирован</div><div>Создаётся Компания + Контакт + Сделка. Данные (источник, UTM, тип лида) наследуются в сделку.</div><div class="metrics" style="margin-top:4px"><span class="m out">↗ Конвертация</span></div></div>
+      <div class="col no"><div class="t">✘ Не квалифицирован</div><div>Отказ с обязательной причиной. Возврат в маркетинг для анализа.</div><div class="metrics" style="margin-top:4px"><span class="m kpi">KPI: причина отказа</span></div></div>
+    </div>
+    <div class="arrow">▼</div>
+    <div class="stage" style="border-left-color:var(--warn)"><div class="name">Дополнительные статусы</div><div class="desc">Спам · Дубль · Отложен · Конвертирован · Закрыт неуспешно</div><div class="metrics"><span class="m kpi">KPI: доля спама, доля дублей</span></div></div>
+  </div>
+
+  <h3>4. Источники и каналы</h3>
+  <table>
+    <thead><tr><th>Источник</th><th>Канал</th><th>Как создаётся</th><th>UTM</th></tr></thead>
+    <tbody>
+      <tr><td>Сайт</td><td>Форма обратной связи</td><td>Авто из формы</td><td>Да</td></tr>
+      <tr><td>Сайт</td><td>Квиз / калькулятор</td><td>Авто</td><td>Да</td></tr>
+      <tr><td>Сайт</td><td>Обратный звонок</td><td>Авто</td><td>Да</td></tr>
+      <tr><td>Почта</td><td>Входящее письмо</td><td>Авто из почты</td><td>Нет</td></tr>
+      <tr><td>Телефония</td><td>Входящий звонок</td><td>Авто из телефонии</td><td>Нет</td></tr>
+      <tr><td>Мессенджер</td><td>WhatsApp / Telegram</td><td>Авто из интеграции</td><td>Нет</td></tr>
+      <tr><td>Выставка</td><td>Визитка / QR</td><td>Вручную</td><td>Спец-метка</td></tr>
+      <tr><td>Партнёр</td><td>Реферальная ссылка</td><td>Авто по ссылке</td><td>Да (ref)</td></tr>
+      <tr><td>Тендер</td><td>Тендерная площадка</td><td>Вручную или парсер</td><td>Номер закупки</td></tr>
+      <tr><td>Реклама</td><td>Яндекс.Директ / Google Ads</td><td>Авто по UTM</td><td>Полный набор</td></tr>
+      <tr><td>Рекомендация</td><td>Существующий клиент</td><td>Вручную</td><td>Нет</td></tr>
+    </tbody>
+  </table>
+
+  <h3>5. Правила квалификации</h3>
+  <div class="note">Квалификация — ответ на вопрос: «Есть ли реальная потребность и возможность покупки?» Если да — конвертация в сделку. Если нет — отказ с причиной.</div>
+  <table>
+    <thead><tr><th>Критерий</th><th>Горячий (A)</th><th>Тёплый (B)</th><th>Холодный (C)</th></tr></thead>
+    <tbody>
+      <tr><td>Потребность</td><td>Чёткая, с конкретным продуктом</td><td>Есть, но продукт не определён</td><td>Интерес без потребности</td></tr>
+      <tr><td>Бюджет</td><td>Подтверждён</td><td>Обсуждается</td><td>Не обсуждался</td></tr>
+      <tr><td>Срок</td><td>До 1 месяца</td><td>1–6 месяцев</td><td>Более 6 месяцев</td></tr>
+      <tr><td>ЛПР</td><td>Прямой контакт</td><td>Через посредника</td><td>Неизвестен</td></tr>
+      <tr><td>Действие</td><td>Сразу в сделку</td><td>КП + квалификация</td><td>В маркетинг-воронку</td></tr>
+    </tbody>
+  </table>
+
+  <h3>6. Распределение и SLA</h3>
+  <table>
+    <thead><tr><th>Тип лида</th><th>Ответственный</th><th>SLA первого ответа</th><th>SLA квалификации</th></tr></thead>
+    <tbody>
+      <tr><td>Конечник</td><td>Менеджер розницы</td><td>15 мин</td><td>2 ч</td></tr>
+      <tr><td>Профессионал</td><td>Менеджер транзакций</td><td>2 ч</td><td>24 ч</td></tr>
+      <tr><td>Снабженец</td><td>Менеджер проектов</td><td>4 ч</td><td>48 ч</td></tr>
+      <tr><td>Архитектор</td><td>Инженер техподдержки</td><td>4 ч</td><td>24 ч</td></tr>
+      <tr><td>Дистрибьютор</td><td>Менеджер по дистрибуции</td><td>4 ч</td><td>24 ч</td></tr>
+      <tr><td>Розница</td><td>KAM</td><td>24 ч</td><td>72 ч</td></tr>
+      <tr><td>Госзаказчик</td><td>Тендерный менеджер</td><td>24 ч</td><td>48 ч</td></tr>
+    </tbody>
+  </table>
+
+  <h3>7. Защита от дублей</h3>
+  <table>
+    <thead><tr><th>Что проверяется</th><th>Что происходит при совпадении</th></tr></thead>
+    <tbody>
+      <tr><td>Телефон</td><td>Предложить объединить с существующим лидом или контактом</td></tr>
+      <tr><td>Email</td><td>То же</td></tr>
+      <tr><td>ИНН + название компании</td><td>Привязать к существующей компании, не создавать дубль</td></tr>
+      <tr><td>Номер заказа 1С</td><td>Не создавать новый лид — создать сделку в существующей ветке</td></tr>
+    </tbody>
+  </table>
+  <div class="note bad"><b>Жёсткое правило:</b> если клиент уже в базе и заказывает повторно — лид <b>не создаётся</b>. Сделка создаётся сразу на этапе «Счёт выставлен» с источником «Повторный заказ».</div>
+
+  <h3>8. Конвертация лида</h3>
+  <table>
+    <thead><tr><th>Сценарий</th><th>Что создаётся</th><th>Что переносится</th></tr></thead>
+    <tbody>
+      <tr><td>Организация (ЮЛ / ИП / нерезидент)</td><td>Компания + Контакт + Сделка</td><td>ИНН, название, адрес, телефон, email, источник, UTM, тип лида, модель продаж, ответственный</td></tr>
+      <tr><td>Физлицо (B2C)</td><td>Контакт + Сделка</td><td>Имя, телефон, email, источник, UTM, ответственный</td></tr>
+      <tr><td>Повторный заказ</td><td>Сделка на существующего клиента</td><td>Источник = «Повторный заказ», остальное — из истории клиента</td></tr>
+    </tbody>
+  </table>
+
+  <h3>9. Сквозная аналитика (для маркетинга)</h3>
+  <table>
+    <thead><tr><th>Метрика</th><th>Формула</th><th>Где считается</th></tr></thead>
+    <tbody>
+      <tr><td>Количество лидов</td><td>COUNT(лиды) по источнику / каналу / кампании</td><td>Отчёт по лидам</td></tr>
+      <tr><td>CPL (стоимость лида)</td><td>Бюджет кампании / количество лидов</td><td>Интеграция с рекламными кабинетами</td></tr>
+      <tr><td>Конверсия лид → сделка</td><td>Сделки / лиды × 100%</td><td>Отчёт «Источник → сделка»</td></tr>
+      <tr><td>Конверсия лид → оплата</td><td>Оплаченные сделки / лиды × 100%</td><td>Сквозная аналитика</td></tr>
+      <tr><td>CAC (стоимость клиента)</td><td>Бюджет / количество клиентов</td><td>Сквозная аналитика</td></tr>
+      <tr><td>ROI канала</td><td>(Выручка − бюджет) / бюджет × 100%</td><td>Сквозная аналитика</td></tr>
+      <tr><td>Доля лидов с UTM</td><td>Лиды с UTM / все лиды × 100%</td><td>Отчёт по лидам</td></tr>
+      <tr><td>Доля спама</td><td>Спам / все лиды × 100%</td><td>Отчёт по лидам</td></tr>
+      <tr><td>Доля дублей</td><td>Дубли / все лиды × 100%</td><td>Отчёт по лидам</td></tr>
+      <tr><td>Скорость квалификации</td><td>Среднее время от создания до конвертации</td><td>Отчёт SLA</td></tr>
+    </tbody>
+  </table>
+
+  <h3>10. KPI отдела маркетинга</h3>
+  <div class="dash-grid">
+    <div class="kpi-card"><div class="label">Лидов за месяц</div><div class="value">800</div><div class="sub">план 1 000</div><div class="bar"><div class="bar-fill warn" style="width:80%"></div></div></div>
+    <div class="kpi-card"><div class="label">CPL</div><div class="value">2 450 ₽</div><div class="sub">план ≤ 2 000 ₽</div><div class="bar"><div class="bar-fill bad" style="width:60%"></div></div></div>
+    <div class="kpi-card"><div class="label">Лид → сделка</div><div class="value">52%</div><div class="sub">план 60%</div><div class="bar"><div class="bar-fill warn" style="width:87%"></div></div></div>
+    <div class="kpi-card"><div class="label">Лид → оплата</div><div class="value">33%</div><div class="sub">план 40%</div><div class="bar"><div class="bar-fill warn" style="width:83%"></div></div></div>
+    <div class="kpi-card"><div class="label">Доля с UTM</div><div class="value">78%</div><div class="sub">план 100%</div><div class="bar"><div class="bar-fill warn" style="width:78%"></div></div></div>
+    <div class="kpi-card"><div class="label">Доля спама</div><div class="value">7%</div><div class="sub">план ≤ 5%</div><div class="bar"><div class="bar-fill warn" style="width:71%"></div></div></div>
+    <div class="kpi-card"><div class="label">Доля дублей</div><div class="value">12%</div><div class="sub">план ≤ 5%</div><div class="bar"><div class="bar-fill bad" style="width:42%"></div></div></div>
+    <div class="kpi-card"><div class="label">Скорость квалификации</div><div class="value">6.2 ч</div><div class="sub">план ≤ 4 ч</div><div class="bar"><div class="bar-fill warn" style="width:65%"></div></div></div>
+  </div>
+
+  <h3>11. Роботы на лиде</h3>
+  <table>
+    <thead><tr><th>Триггер</th><th>Действие</th><th>KPI</th></tr></thead>
+    <tbody>
+      <tr><td>Создан лид</td><td>Автоприсвоение ответственного по типу/региону</td><td>Доля лидов без ответственного = 0%</td></tr>
+      <tr><td>Создан лид</td><td>Уведомление менеджеру (push + email)</td><td>—</td></tr>
+      <tr><td>SLA истекает через 15 мин</td><td>REM исполнителю</td><td>Соблюдение SLA</td></tr>
+      <tr><td>SLA просрочен +30 мин</td><td>ESC руководителю ОП</td><td>—</td></tr>
+      <tr><td>SLA просрочен +2 ч</td><td>ESC коммерческому директору + смена ответственного</td><td>—</td></tr>
+      <tr><td>Лид без UTM</td><td>Задача менеджеру: уточнить источник при первом контакте</td><td>Доля с UTM = 100%</td></tr>
+      <tr><td>Возможный дубль</td><td>Уведомление менеджеру, предложить слияние</td><td>Доля дублей ≤ 5%</td></tr>
+      <tr><td>Лид без активности 3 дня</td><td>REM менеджеру</td><td>Доля без активности</td></tr>
+      <tr><td>Лид без активности 7 дней</td><td>ESC руководителю ОП</td><td>—</td></tr>
+      <tr><td>Квалифицирован</td><td>Создание компании/контакта/сделки, перенос данных</td><td>Конверсия лид → сделка</td></tr>
+      <tr><td>Отказ</td><td>Обязательная причина, возврат в маркетинг</td><td>Доля отказов с причиной = 100%</td></tr>
+    </tbody>
+  </table>
+
+  <h3>12. Что видит отдел маркетинга</h3>
+  <div class="links">
+    <b>Ежедневно:</b>
+    <ul>
+      <li>Количество новых лидов по источникам и каналам</li>
+      <li>Доля лидов с UTM</li>
+      <li>Доля спама и дублей</li>
+      <li>Скорость квалификации менеджерами</li>
+    </ul>
+    <b>Еженедельно:</b>
+    <ul>
+      <li>Конверсия лид → сделка по источникам</li>
+      <li>CPL по кампаниям</li>
+      <li>Качество лидов (доля квалифицированных)</li>
+      <li>Причины отказов (топ-5)</li>
+    </ul>
+    <b>Ежемесячно:</b>
+    <ul>
+      <li>ROI каналов</li>
+      <li>CAC по каналам</li>
+      <li>Сквозная аналитика «источник → выручка»</li>
+      <li>Сравнение план/факт по KPI маркетинга</li>
+    </ul>
+  </div>
+
+  <h3>13. Обязательные поля для маркетинга (checklist)</h3>
+  <table>
+    <thead><tr><th>Поле</th><th>Зачем</th><th>Кто заполняет</th></tr></thead>
+    <tbody>
+      <tr><td>Источник</td><td>Атрибуция</td><td>Авто / менеджер</td></tr>
+      <tr><td>Канал</td><td>Детализация</td><td>Авто / менеджер</td></tr>
+      <tr><td>UTM (все 5 меток)</td><td>Сквозная аналитика</td><td>Авто (для рекламы)</td></tr>
+      <tr><td>Реферер</td><td>Источник трафика</td><td>Авто</td></tr>
+      <tr><td>Страница входа</td><td>Анализ контента</td><td>Авто</td></tr>
+      <tr><td>Рекламная кампания</td><td>Связь с кабинетом</td><td>Авто / менеджер</td></tr>
+      <tr><td>Стоимость лида</td><td>CPL</td><td>Расчёт</td></tr>
+      <tr><td>Скоринг</td><td>Приоритет</td><td>Менеджер</td></tr>
+      <tr><td>Причина отказа</td><td>Анализ качества</td><td>Менеджер</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note ok"><b>Ключевой принцип для маркетинга:</b> без заполненного источника и UTM лид не считается «квалифицированным». Это гарантирует, что сквозная аналитика «источник → выручка» работает без «дыр».</div>
+</div>
+
+<div class="panel active" id="overview">
+  <h2>Общая схема</h2>
+  <div class="flow">
+    <div class="stage"><div class="name">0. Вход лида</div><div class="desc">Сайт · Почта · Звонок · Мессенджер · Выставка · Партнёр · Тендер</div><div class="metrics"><span class="m sla">SLA: 1 / 5 мин</span><span class="m rem">REM: >5 мин</span><span class="m esc">ESC: >15 мин → рук. ОП</span><span class="m kpi">KPI: 100% с источником</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">1. Маршрутизация по типу лида</div><div class="desc">B2C · B2B-профессионал · B2B-снабженец · B2B-архитектор · B2B-дистрибьютор · B2B-розница · B2G</div><div class="metrics"><span class="m sla">SLA: 15 мин / 2 ч / 4 ч / 24 ч</span><span class="m rem">REM: за 15 мин до SLA</span><span class="m esc">ESC: +30 мин → рук. ОП, +2 ч → смена ответств. (рук. ОП)</span><span class="m kpi">KPI: соблюдение SLA</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="split">
+      <div class="bc"><div class="t">B2C</div><div class="d">6 этапов · 15 мин</div></div>
+      <div class="bc"><div class="t">B2B: Профессионал</div><div class="d">7 этапов · 2 ч</div></div>
+      <div class="bc"><div class="t">B2B: Снабженец</div><div class="d">8 этапов · 4 ч</div></div>
+      <div class="bc"><div class="t">B2B: Архитектор</div><div class="d">6 этапов · 4 ч</div></div>
+      <div class="bc"><div class="t">B2B: Дистрибьютор</div><div class="d">6 этапов · 4 ч</div></div>
+      <div class="bc"><div class="t">B2B: Розница</div><div class="d">6 этапов · 24 ч</div></div>
+      <div class="bc"><div class="t">B2G: Тендер</div><div class="d">7 этапов · 24 ч</div></div>
+    </div>
+    <div class="arrow">▼</div>
+    <div class="diamond"><div class="box">ПРОВЕРКА ЗАКРЫТИЯ<small>100% оплата И 100% отгрузка?</small></div></div>
+    <div class="split2">
+      <div class="col yes"><div class="t">✔ Да</div><div>Закрыт успешно → пост-продажа</div><div class="metrics" style="margin-top:4px"><span class="m kpi">KPI: доля закрытых</span></div></div>
+      <div class="col no"><div class="t">✘ Нет</div><div>Задача менеджеру · REM ежедневно</div><div class="metrics" style="margin-top:4px"><span class="m esc">ESC: >7 дней → рук. ОП</span></div></div>
+    </div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">Пост-продажа</div><div class="desc">B2C: повтор +30 дней · B2B: кросс-сейл +14, повтор +30</div><div class="metrics"><span class="m sla">SLA: +14 / +30 дней</span><span class="m rem">REM: за 3 дня</span><span class="m esc">ESC: +14 дней → рук. ОП</span><span class="m kpi">KPI: повторные, LTV, кросс-сейл</span></div></div>
+  </div>
+</div>
+
+<div class="panel" id="b2c">
+  <h2>B2C: конечник</h2>
+  <div class="flow">
+    <div class="stage"><div class="name">1. Новый запрос</div><div class="metrics"><span class="m sla">SLA: 15 мин</span><span class="m rem">REM: за 5 мин</span><span class="m esc">ESC: +30 мин → рук.</span><span class="m kpi">KPI: время ответа</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">2. Консультация</div><div class="metrics"><span class="m sla">SLA: 30 мин</span><span class="m rem">REM: 2 ч</span><span class="m esc">ESC: 24 ч → рук.</span><span class="m kpi">KPI: конверсия в заказ</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">3. Заказ / счёт</div><div class="metrics"><span class="m sla">SLA: 1 ч</span><span class="m rem">REM: 2 ч без оплаты</span><span class="m esc">ESC: 24 ч → рук.</span><span class="m kpi">KPI: средний чек</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">4. Оплата ⟳</div><div class="desc">Триггер 1С. Подстатус «Поздняя оплата»: клиент отложил — плановая дата, REM за 2 дня, ESC +5 дней → рук.</div><div class="metrics"><span class="m sla">SLA: 2 ч</span><span class="m rem">REM: 24 ч</span><span class="m esc">ESC: 48 ч → рук.</span><span class="m kpi">KPI: доля оплат</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">5. Доставка / выдача</div><div class="metrics"><span class="m sla">SLA: 24 ч</span><span class="m rem">REM: 12 ч</span><span class="m esc">ESC: 48 ч → рук.</span><span class="m kpi">KPI: соблюдение сроков</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">6. Закрыт + повтор</div><div class="desc">Только B2C: повтор +30 дней</div><div class="metrics"><span class="m sla">SLA: +30 дней</span><span class="m rem">REM: за 3 дня</span><span class="m esc">ESC: +7 дней → рук.</span><span class="m kpi">KPI: доля повторных</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage" style="border-left-color:var(--danger)"><div class="name">Отказ</div><div class="desc">Обязательно: причина отказа</div><div class="metrics"><span class="m kpi">KPI: доля отказов с причиной</span></div></div>
+  </div>
+</div>
+
+<div class="panel" id="prof">
+  <h2>B2B: профессионал (транзакционная воронка)</h2>
+  <div class="flow">
+    <div class="stage"><div class="name">1. Новый запрос</div><div class="metrics"><span class="m sla">SLA: 2 ч</span><span class="m rem">REM: за 15 мин</span><span class="m esc">ESC: +2 ч → рук.</span><span class="m kpi">KPI: время ответа</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">2. Квалификация <span class="m warn">⚠ SLA 24 ч</span></div><div class="desc">Регион, объём, отрасль, текущий поставщик</div><div class="metrics"><span class="m sla">SLA: 24 ч</span><span class="m rem">REM: 12 ч</span><span class="m esc">ESC: 24 ч → рук.</span><span class="m kpi">KPI: полнота полей</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">3. Расчёт / КП</div><div class="metrics"><span class="m sla">SLA: 4 ч</span><span class="m rem">REM: +3 дня</span><span class="m esc">ESC: +7 дней → рук.</span><span class="m kpi">KPI: конверсия КП→счёт</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">4. Счёт выставлен ⟳</div><div class="desc">Триггер 1С. Подстатус «Поздняя оплата»: плановая дата, REM за 2 дня, ESC +5 дней → рук.</div><div class="metrics"><span class="m sla">SLA: 4 ч</span><span class="m rem">REM: 2 дня без оплаты</span><span class="m esc">ESC: 5 дней → рук.</span><span class="m kpi">KPI: скорость счёта</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">5. Оплата ⟳</div><div class="desc">Триггер 1С</div><div class="metrics"><span class="m sla">SLA: 2 дня</span><span class="m rem">REM: +5 дней</span><span class="m esc">ESC: +5 дней → рук.</span><span class="m kpi">KPI: доля оплат</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">6. Отгрузка ⟳</div><div class="desc">Триггер 1С: реализация</div><div class="metrics"><span class="m sla">SLA: 24 ч</span><span class="m rem">REM: 12 ч</span><span class="m esc">ESC: 48 ч → рук.</span><span class="m kpi">KPI: % отгрузки</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">7. Закрыт + повтор</div><div class="desc">Кросс-сейл +14 дней · Повтор +30 дней</div><div class="metrics"><span class="m sla">SLA: +14 / +30 дней</span><span class="m rem">REM: за 3 дня</span><span class="m esc">ESC: +14 дней → рук.</span><span class="m kpi">KPI: повторные, LTV</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage" style="border-left-color:var(--danger)"><div class="name">Отказ</div><div class="metrics"><span class="m kpi">KPI: причина отказа</span></div></div>
+  </div>
+</div>
+
+<div class="panel" id="sn">
+  <h2>B2B: снабженец (проектная воронка)</h2>
+  <div class="note info"><b>Входы на этап 1:</b> прямая заявка · победа в тендере (B2G этап 7) · спецификация от архитектора (B2B-архитектор этап 6).</div>
+  <div class="note"><b>Триггер:</b> на этапе 3 «Техсогласование» возможен запуск субпроцесса «Образцы».</div>
+  <div class="flow">
+    <div class="stage"><div class="name">1. Новый запрос <span class="m in">↘ вход: тендер / архитектор</span></div><div class="desc">Заявка / тендер / спецификация</div><div class="metrics"><span class="m sla">SLA: 4 ч</span><span class="m rem">REM: за 30 мин</span><span class="m esc">ESC: +2 ч → рук.</span><span class="m kpi">KPI: время ответа</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">2. Квалификация <span class="m warn">⚠ SLA 48 ч</span></div><div class="metrics"><span class="m sla">SLA: 48 ч</span><span class="m rem">REM: 24 ч</span><span class="m esc">ESC: +48 ч → рук.</span><span class="m kpi">KPI: потенциал</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">3. Техническое согласование <span class="m trig">⟳ триггер: Образцы</span></div><div class="desc">При необходимости теста — запуск субпроцесса «Образцы»</div><div class="metrics"><span class="m sla">SLA: 3 дня</span><span class="m rem">REM: +3 дня</span><span class="m esc">ESC: +5 дней → техлид</span><span class="m kpi">KPI: конверсия в КП</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">4. КП</div><div class="metrics"><span class="m sla">SLA: 2 дня</span><span class="m rem">REM: +3 дня</span><span class="m esc">ESC: +7 дней → рук.</span><span class="m kpi">KPI: конверсия КП→договор</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">5. Согласование договора</div><div class="metrics"><span class="m sla">SLA: 5 дней</span><span class="m rem">REM: +2 дня</span><span class="m esc">ESC: +5 дней → рук.</span><span class="m kpi">KPI: цикл договора</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">6. Договор подписан ⟳</div><div class="desc">Триггер 1С: учётный договор</div><div class="metrics"><span class="m sla">SLA: 24 ч на заказ</span><span class="m rem">REM: 12 ч</span><span class="m esc">ESC: 24 ч → рук.</span><span class="m kpi">KPI: скорость заказа</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">7. Заказ / поставка</div><div class="desc">График поставок, частичные отгрузки</div><div class="metrics"><span class="m sla">SLA: контроль %</span><span class="m rem">REM: еженедельно</span><span class="m esc">ESC: просрочка → рук.</span><span class="m kpi">KPI: выполнение графика</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">8. Оплата и закрытие</div><div class="desc">Триггер 1С: оплата</div><div class="metrics"><span class="m sla">SLA: контроль дебиторки</span><span class="m rem">REM: ежедневно</span><span class="m esc">ESC: просрочка → финансы</span><span class="m kpi">KPI: дебиторка</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage" style="border-left-color:var(--danger)"><div class="name">Отказ</div><div class="metrics"><span class="m kpi">KPI: причина отказа</span></div></div>
+  </div>
+</div>
+
+<div class="panel" id="arch">
+  <h2>B2B: архитектор / проектировщик</h2>
+  <div class="note info"><b>Триггер:</b> на этапе 3 «Передача документации» — запуск субпроцесса «Образцы». <b>Выход:</b> этап 6 создаёт сделку в B2B-снабженец.</div>
+  <div class="flow">
+    <div class="stage"><div class="name">1. Новый контакт</div><div class="metrics"><span class="m sla">SLA: 4 ч</span><span class="m rem">REM: за 30 мин</span><span class="m esc">ESC: +2 ч → техлид</span><span class="m kpi">KPI: время ответа</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">2. Техническая консультация</div><div class="metrics"><span class="m sla">SLA: 24 ч</span><span class="m rem">REM: 12 ч</span><span class="m esc">ESC: 24 ч → техлид</span><span class="m kpi">KPI: скорость</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">3. Передача документации <span class="m trig">⟳ триггер: Образцы</span></div><div class="desc">TDS, SDS, сертификаты, BIM + при необходимости образцы</div><div class="metrics"><span class="m sla">SLA: авто 1 ч</span><span class="m rem">REM: 2 ч</span><span class="m esc">ESC: 4 ч → рук.</span><span class="m kpi">KPI: полнота пакета</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">4. Включение в спецификацию</div><div class="metrics"><span class="m sla">SLA: 7 дней</span><span class="m rem">REM: +7 дней</span><span class="m esc">ESC: +14 дней → KAM</span><span class="m kpi">KPI: количество включений</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">5. Сопровождение проекта</div><div class="metrics"><span class="m sla">SLA: по стадиям</span><span class="m rem">REM: за 3 дня</span><span class="m esc">ESC: +7 дней → KAM</span><span class="m kpi">KPI: конверсия в сделку</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">6. Передача закупщику <span class="m out">↗ выход: B2B-снабженец</span></div><div class="desc">Автосоздание сделки в B2B-снабженец (этап 1)</div><div class="metrics"><span class="m sla">SLA: 24 ч</span><span class="m rem">REM: 12 ч</span><span class="m esc">ESC: 24 ч → KAM</span><span class="m kpi">KPI: скорость передачи</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage" style="border-left-color:var(--danger)"><div class="name">Отказ</div><div class="metrics"><span class="m kpi">KPI: причина</span></div></div>
+  </div>
+</div>
+
+<div class="panel" id="dist">
+  <h2>B2B: дистрибьютор / партнёр</h2>
+  <div class="flow">
+    <div class="stage"><div class="name">1. Потенциальный партнёр</div><div class="metrics"><span class="m sla">SLA: 4 ч</span><span class="m rem">REM: за 30 мин</span><span class="m esc">ESC: +2 ч → рук.</span><span class="m kpi">KPI: время ответа</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">2. Переговоры об условиях</div><div class="metrics"><span class="m sla">SLA: 7 дней</span><span class="m rem">REM: +3 дня</span><span class="m esc">ESC: +7 дней → рук.</span><span class="m kpi">KPI: цикл переговоров</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">3. Соглашение подписано</div><div class="metrics"><span class="m sla">SLA: 24 ч</span><span class="m rem">REM: 12 ч</span><span class="m esc">ESC: 24 ч → рук.</span><span class="m kpi">KPI: скорость оформления</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">4. Первый заказ</div><div class="metrics"><span class="m sla">SLA: 14 дней</span><span class="m rem">REM: +7 дней</span><span class="m esc">ESC: +14 дней → рук.</span><span class="m kpi">KPI: время до заказа</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">5. Регулярные закупки</div><div class="metrics"><span class="m sla">SLA: по плану</span><span class="m rem">REM: за 7 дней</span><span class="m esc">ESC: просрочка → рук.</span><span class="m kpi">KPI: выполнение плана</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">6. Развитие</div><div class="metrics"><span class="m sla">SLA: ежеквартально</span><span class="m rem">REM: ежеквартально</span><span class="m esc">ESC: нет роста → рук.</span><span class="m kpi">KPI: расширение матрицы</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage" style="border-left-color:var(--danger)"><div class="name">Отказ / разрыв</div><div class="metrics"><span class="m kpi">KPI: причина</span></div></div>
+  </div>
+</div>
+
+<div class="panel" id="ret">
+  <h2>B2B: розничная сеть DIY</h2>
+  <div class="flow">
+    <div class="stage"><div class="name">1. Поиск категорийного менеджера</div><div class="metrics"><span class="m sla">SLA: 24 ч</span><span class="m rem">REM: 12 ч</span><span class="m esc">ESC: 24 ч → KAM</span><span class="m kpi">KPI: время до контакта</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">2. Презентация</div><div class="metrics"><span class="m sla">SLA: 7 дней</span><span class="m rem">REM: +7 дней</span><span class="m esc">ESC: +14 дней → KAM</span><span class="m kpi">KPI: конверсия в листинг</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">3. Листинг</div><div class="metrics"><span class="m sla">SLA: 14 дней</span><span class="m rem">REM: +14 дней</span><span class="m esc">ESC: +14 дней → рук.</span><span class="m kpi">KPI: срок листинга, SKU</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">4. Первый заказ / поставка на РЦ</div><div class="desc">EDI-заказ</div><div class="metrics"><span class="m sla">SLA: 24 ч</span><span class="m rem">REM: 12 ч</span><span class="m esc">ESC: 24 ч → рук.</span><span class="m kpi">KPI: скорость обработки</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">5. Промо и развитие</div><div class="metrics"><span class="m sla">SLA: по календарю</span><span class="m rem">REM: по календарю</span><span class="m esc">ESC: пропуск → KAM</span><span class="m kpi">KPI: sell-in / sell-out</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">6. Регулярные поставки</div><div class="metrics"><span class="m sla">SLA: ежемесячно</span><span class="m rem">REM: ежемесячно</span><span class="m esc">ESC: падение → KAM</span><span class="m kpi">KPI: выполнение плана</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage" style="border-left-color:var(--danger)"><div class="name">Делистинг / отказ</div><div class="metrics"><span class="m kpi">KPI: причина</span></div></div>
+  </div>
+</div>
+
+<div class="panel" id="b2g">
+  <h2>B2G: тендер / госзаказчик</h2>
+  <div class="note info"><b>Выход с этапа 7:</b> автосоздание сделки в B2B-снабженец (этап 1).</div>
+  <div class="flow">
+    <div class="stage"><div class="name">1. Мониторинг</div><div class="metrics"><span class="m sla">SLA: ежедневно</span><span class="m esc">ESC: пропуск → рук.</span><span class="m kpi">KPI: количество найденных</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">2. Анализ ТЗ</div><div class="metrics"><span class="m sla">SLA: 24 ч</span><span class="m rem">REM: 12 ч</span><span class="m esc">ESC: 24 ч → рук.</span><span class="m kpi">KPI: скорость анализа</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">3. Решение об участии</div><div class="desc">Го / не го</div><div class="metrics"><span class="m sla">SLA: 48 ч</span><span class="m rem">REM: 24 ч</span><span class="m esc">ESC: 48 ч → рук.</span><span class="m kpi">KPI: доля «го»</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">4. Подготовка заявки</div><div class="metrics"><span class="m sla">SLA: до срока</span><span class="m rem">REM: за 5/3/1 день</span><span class="m esc">ESC: за 1 день → рук.</span><span class="m kpi">KPI: полнота документов</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">5. Подача</div><div class="metrics"><span class="m sla">SLA: до дедлайна</span><span class="m rem">REM: за 1 день</span><span class="m esc">ESC: пропуск → рук.</span><span class="m kpi">KPI: доля поданных</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">6. Результат</div><div class="metrics"><span class="m sla">SLA: 5 дней</span><span class="m rem">REM: 3 дня</span><span class="m esc">ESC: 5 дней → рук.</span><span class="m kpi">KPI: win rate</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">7. Контракт <span class="m out">↗ выход: B2B-снабженец</span></div><div class="desc">При победе → автосоздание в B2B-снабженец</div><div class="metrics"><span class="m sla">SLA: 5 дней</span><span class="m rem">REM: 3 дня</span><span class="m esc">ESC: 5 дней → рук.</span><span class="m kpi">KPI: скорость подписания</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage" style="border-left-color:var(--danger)"><div class="name">Проигрыш / отказ</div><div class="metrics"><span class="m kpi">KPI: причина проигрыша</span></div></div>
+  </div>
+</div>
+
+<div class="panel" id="samples">
+  <h2>Субпроцесс: Образцы (триггер из этапов)</h2>
+  <div class="note info"><b>Не параллельный процесс.</b> Запускается по триггеру из:</div>
+  <div class="links">
+    <ul>
+      <li><b>B2B-снабженец, этап 3 «Техническое согласование»</b> — если нужен тест</li>
+      <li><b>B2B-архитектор, этап 3 «Передача документации»</b> — если нужны образцы к TDS/SDS</li>
+    </ul>
+    <b>Выход:</b> при успешном тесте — возврат в исходную ветку с пометкой «Образец пройден» или создание сделки в B2B-снабженец / B2B-профессионал.
+  </div>
+  <div class="flow">
+    <div class="stage"><div class="name">1. Запрос образца <span class="m in">↘ из: Техсогласование / Документация</span></div><div class="metrics"><span class="m sla">SLA: 4 ч</span><span class="m rem">REM: 2 ч</span><span class="m esc">ESC: 24 ч → рук.</span><span class="m kpi">KPI: скорость</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">2. Согласование</div><div class="metrics"><span class="m sla">SLA: 4 ч</span><span class="m rem">REM: 2 ч</span><span class="m esc">ESC: 24 ч → рук.</span><span class="m kpi">KPI: доля одобренных</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">3. Подготовка</div><div class="metrics"><span class="m sla">SLA: 2 дня</span><span class="m rem">REM: 1 день</span><span class="m esc">ESC: 2 дня → рук. склада</span><span class="m kpi">KPI: соблюдение срока</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">4. Отправка</div><div class="metrics"><span class="m sla">SLA: 24 ч</span><span class="m rem">REM: 12 ч</span><span class="m esc">ESC: 24 ч → рук.</span><span class="m kpi">KPI: скорость отправки</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">5. Тест клиентом</div><div class="metrics"><span class="m sla">SLA: 7 дней</span><span class="m rem">REM: +7 дней</span><span class="m esc">ESC: +14 дней → KAM</span><span class="m kpi">KPI: срок теста</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">6. Обратная связь</div><div class="metrics"><span class="m sla">SLA: 24 ч</span><span class="m rem">REM: 12 ч</span><span class="m esc">ESC: 24 ч → KAM</span><span class="m kpi">KPI: доля отзывов</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">7. Возврат в исходную ветку <span class="m out">↗ в B2B-снабженец / архитектор</span></div><div class="desc">Пометка «Образец пройден» или отказ</div><div class="metrics"><span class="m sla">SLA: 24 ч</span><span class="m rem">REM: 12 ч</span><span class="m esc">ESC: 24 ч → рук.</span><span class="m kpi">KPI: конверсия</span></div></div>
+  </div>
+</div>
+
+<div class="panel" id="cross">
+  <h2>Сквозные механики и правила</h2>
+
+  <h3>Рабочие часы и SLA</h3>
+  <div class="note"><b>Окно SLA:</b> Пн–Пт 9:00–18:00 МСК. Вне окна и в выходные <b>SLA приостанавливается</b>. Таймер возобновляется в 9:00 следующего рабочего дня. Первое касание вне окна всё равно фиксируется — REM и ESC пересчитываются относительно рабочего времени.</div>
+
+  <h3>Ротация по бездействию</h3>
+  <table><thead><tr><th>Срок</th><th>Действие</th><th>KPI</th></tr></thead><tbody>
+    <tr><td>7 дней</td><td>REM: задача менеджеру</td><td>Доля без активности</td></tr>
+    <tr><td>14 дней</td><td>ESC: задача руководителю ОП</td><td>Среднее время реакции</td></tr>
+    <tr><td>30 дней</td><td>«Спящие» + реактивация через 60 дней (менеджер)</td><td>Доля реактивированных</td></tr>
+  </tbody></table>
+
+  <h3>Лестница эскалации</h3>
+  <table><thead><tr><th>Ступень</th><th>Триггер</th><th>Действие</th></tr></thead><tbody>
+    <tr><td>1-я</td><td>за 15–30 мин до SLA</td><td>REM исполнителю</td></tr>
+    <tr><td>2-я</td><td>+30 мин / +2 ч</td><td>ESC руководителю ОП</td></tr>
+    <tr><td>3-я</td><td>+2 ч / +24 ч</td><td>ESC коммерческому директору + смена ответственного (выполняет рук. ОП)</td></tr>
+  </tbody></table>
+
+  <h3>Повторные заказы (без лида)</h3>
+  <div class="note info">Если клиент уже есть в базе и заказывает повторно — <b>лид не создаётся</b>. Сделка создаётся сразу на этапе <b>«Счёт выставлен»</b> соответствующей ветки. Источник = «Повторный заказ». KPI: доля повторных, LTV.</div>
+
+  <h3>Миграции между воронками</h3>
+  <table><thead><tr><th>Откуда</th><th>Куда</th><th>Триггер</th></tr></thead><tbody>
+    <tr><td>B2B-архитектор, этап 6</td><td>B2B-снабженец, этап 1</td><td>Передача закупщику</td></tr>
+    <tr><td>B2G, этап 7</td><td>B2B-снабженец, этап 1</td><td>Победа в тендере</td></tr>
+    <tr><td>B2B-профессионал, этап 2</td><td>B2B-снабженец, этап 1</td><td>Если обнаружен проект → тип «Снабженец»</td></tr>
+    <tr><td>B2C</td><td>B2B-профессионал</td><td>Если клиент — ИП / мастерская</td></tr>
+    <tr><td>B2B-снабженец</td><td>B2B-дистрибьютор</td><td>Если клиент хочет опт/партнёрство</td></tr>
+  </tbody></table>
+
+  <h3>Подстатус «Поздняя оплата»</h3>
+  <div class="note">Доступен на этапах «Оплата» (B2C) и «Счёт выставлен» (B2B-профессионал). Активируется, если клиент отложил оплату. Обязательно: <b>плановая дата</b>, <b>причина паузы</b>. REM за 2 дня до плановой даты. ESC +5 дней после — руководителю ОП. Не является отдельной стадией воронки, только подстатус.</div>
+
+  <h3>Обязательные поля</h3>
+  <table><thead><tr><th>Переход</th><th>Поле</th></tr></thead><tbody>
+    <tr><td>Любой переход</td><td>Следующее действие (дата + комментарий)</td></tr>
+    <tr><td>Закрытие сделки</td><td>Причина отказа</td></tr>
+    <tr><td>Передача образцов</td><td>Результат теста</td></tr>
+    <tr><td>Передача в закупку</td><td>Статус спецификации</td></tr>
+    <tr><td>Закрытие тендера</td><td>Результат + причина проигрыша</td></tr>
+    <tr><td>Подстатус «Поздняя оплата»</td><td>Плановая дата + причина</td></tr>
+  </tbody></table>
+
+  <h3>Дублирование этапов (осознанное)</h3>
+  <table><thead><tr><th>Этап</th><th>B2B-Профессионал</th><th>B2B-Снабженец</th></tr></thead><tbody>
+    <tr><td>Квалификация</td><td>SLA 24 ч</td><td>SLA 48 ч</td></tr>
+  </tbody></table>
+</div>
+
+<div class="panel" id="report">
+  <h2>📊 Отчёт руководителя — дашборд</h2>
+  <div class="sub">Период: 2026, план/факт. Данные демонстрационные.</div>
+
+  <h3 class="top-kpi-head" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+  <span>Top KPI</span>
+  <span class="period-switch" id="report-period-switch" role="tablist" aria-label="Период отчёта">
+    <button class="period-btn" data-period="month" type="button">1 мес</button>
+    <button class="period-btn" data-period="quarter" type="button">1 кв</button>
+    <button class="period-btn active" data-period="year" type="button">1 год</button>
+  </span>
+</h3>
+  <div class="dash-grid">
+    <div class="kpi-card" data-kpi="revenue">
+      <div class="label">Выручка (год)</div>
+      <div class="value">2.85 млрд ₽</div>
+      <div class="sub">план 3.5 млрд</div>
+      <div class="delta down">▼ 81% выполнения</div>
+      <div class="bar"><div class="bar-fill warn" style="width:81%"></div></div>
+    </div>
+    <div class="kpi-card" data-kpi="deals">
+      <div class="label">Сделок закрыто</div>
+      <div class="value">4 720</div>
+      <div class="sub">план 5 600</div>
+      <div class="delta down">▼ 84%</div>
+      <div class="bar"><div class="bar-fill warn" style="width:84%"></div></div>
+    </div>
+    <div class="kpi-card" data-kpi="avg_check">
+      <div class="label">Средний чек</div>
+      <div class="value">603 тыс ₽</div>
+      <div class="sub">план 625 тыс</div>
+      <div class="delta down">▼ 96%</div>
+      <div class="bar"><div class="bar-fill ok" style="width:96%"></div></div>
+    </div>
+    <div class="kpi-card" data-kpi="sla">
+      <div class="label">SLA первого ответа</div>
+      <div class="value">88%</div>
+      <div class="sub">план 95%</div>
+      <div class="delta down">▼ 93% от плана</div>
+      <div class="bar"><div class="bar-fill warn" style="width:88%"></div></div>
+    </div>
+    <div class="kpi-card" data-kpi="receivables">
+      <div class="label">Просроченная дебиторка</div>
+      <div class="value">5.8%</div>
+      <div class="sub">план ≤3%</div>
+      <div class="delta down">▲ превышение</div>
+      <div class="bar"><div class="bar-fill bad" style="width:58%"></div></div>
+    </div>
+    <div class="kpi-card" data-kpi="clients">
+      <div class="label">Активных клиентов</div>
+      <div class="value">1 980</div>
+      <div class="sub">план 2 400</div>
+      <div class="delta down">▼ 83%</div>
+      <div class="bar"><div class="bar-fill warn" style="width:83%"></div></div>
+    </div>
+  </div>
+
+  <h3 data-sect-title="funnel">Воронка продаж (средний месяц)</h3><div class="sect-body" data-sect="funnel">
+  <div class="funnel-row">
+    <div class="lbl">Лиды</div>
+    <div class="bar-wrap"><div class="bar-val" style="width:100%;background:rgba(56,189,248,.35)">800</div></div>
+    <div class="num">800</div><div class="conv">100%</div>
+  </div>
+  <div class="funnel-row">
+    <div class="lbl">Квалифицировано</div>
+    <div class="bar-wrap"><div class="bar-val" style="width:72%;background:rgba(56,189,248,.45)">576</div></div>
+    <div class="num">576</div><div class="conv">72%</div>
+  </div>
+  <div class="funnel-row">
+    <div class="lbl">КП / Счёт</div>
+    <div class="bar-wrap"><div class="bar-val" style="width:52%;background:rgba(34,211,238,.5)">416</div></div>
+    <div class="num">416</div><div class="conv">52%</div>
+  </div>
+  <div class="funnel-row">
+    <div class="lbl">Оплата</div>
+    <div class="bar-wrap"><div class="bar-val" style="width:38%;background:rgba(34,197,94,.55)">304</div></div>
+    <div class="num">304</div><div class="conv">38%</div>
+  </div>
+  <div class="funnel-row">
+    <div class="lbl">Отгрузка</div>
+    <div class="bar-wrap"><div class="bar-val" style="width:33%;background:rgba(34,197,94,.75)">264</div></div>
+    <div class="num">264</div><div class="conv">33%</div>
+  </div>
+  <div class="funnel-row">
+    <div class="lbl">Повторные</div>
+    <div class="bar-wrap"><div class="bar-val" style="width:10%;background:rgba(139,92,246,.6)">82</div></div>
+    <div class="num">82</div><div class="conv">10%</div>
+  </div>
+
+  </div><h3>SLA по веткам</h3><div class="sect-body" data-sect="sla">
+  <div class="dash-grid">
+    <div class="kpi-card"><div class="label">B2C</div><div class="value">94%</div><div class="bar"><div class="bar-fill ok" style="width:94%"></div></div></div>
+    <div class="kpi-card"><div class="label">B2B-Профессионал</div><div class="value">86%</div><div class="bar"><div class="bar-fill warn" style="width:86%"></div></div></div>
+    <div class="kpi-card"><div class="label">B2B-Снабженец</div><div class="value">79%</div><div class="bar"><div class="bar-fill warn" style="width:79%"></div></div></div>
+    <div class="kpi-card"><div class="label">B2B-Архитектор</div><div class="value">72%</div><div class="bar"><div class="bar-fill bad" style="width:72%"></div></div></div>
+    <div class="kpi-card"><div class="label">B2B-Дистрибьютор</div><div class="value">88%</div><div class="bar"><div class="bar-fill ok" style="width:88%"></div></div></div>
+    <div class="kpi-card"><div class="label">B2B-Розница</div><div class="value">91%</div><div class="bar"><div class="bar-fill ok" style="width:91%"></div></div></div>
+    <div class="kpi-card"><div class="label">B2G</div><div class="value">83%</div><div class="bar"><div class="bar-fill warn" style="width:83%"></div></div></div>
+    <div class="kpi-card"><div class="label">Образцы</div><div class="value">76%</div><div class="bar"><div class="bar-fill warn" style="width:76%"></div></div></div>
+  </div>
+
+  </div><h3>План/факт по менеджерам</h3><div class="sect-body" data-sect="managers">
+  <table><thead><tr><th>Менеджер</th><th>План, ₽</th><th>Факт, ₽</th><th>%</th><th>Статус</th></tr></thead><tbody>
+    <tr><td>Иванов А.</td><td>12 000 000</td><td>13 450 000</td><td>112%</td><td><span class="status ok">OK</span></td></tr>
+    <tr><td>Петрова М.</td><td>10 000 000</td><td>9 100 000</td><td>91%</td><td><span class="status warn">внимание</span></td></tr>
+    <tr><td>Сидоров К.</td><td>14 000 000</td><td>11 200 000</td><td>80%</td><td><span class="status bad">риск</span></td></tr>
+    <tr><td>Кузнецов Д.</td><td>8 000 000</td><td>8 600 000</td><td>108%</td><td><span class="status ok">OK</span></td></tr>
+    <tr><td>Морозова Е.</td><td>9 000 000</td><td>6 300 000</td><td>70%</td><td><span class="status bad">риск</span></td></tr>
+  </tbody></table>
+
+  </div><h3>Алерты (требуют решения)</h3><div class="sect-body" data-sect="alerts">
+  <div class="alert danger"><b>Дебиторка:</b> 5.8% против плана 3%. Просрочка у 14 клиентов на сумму 87 млн ₽. Требуется встреча с финансами.</div>
+  <div class="alert warn"><b>SLA B2B-Архитектор:</b> 72% против плана 95%. Проблема — время ответа на технические консультации. Нужен второй инженер.</div>
+  <div class="alert warn"><b>Повторные продажи:</b> 31% против 40%. Кросс-сейл работает плохо: только 18% сделок с доп. продуктами.</div>
+  <div class="alert warn"><b>Win rate тендеров:</b> 21% против 30%. Подготовка заявок часто завершается за 1 день до дедлайна — требуется запас 3 дня.</div>
+  <div class="alert ok"><b>Иванов А., Кузнецов Д.</b> — перевыполняют план на 8–12%. Проверить, не «съедают» ли они лиды у других.</div>
+
+  </div><h3>Активность (касания на сделку)</h3><div class="sect-body" data-sect="activity">
+  <table><thead><tr><th>Ветка</th><th>План</th><th>Факт</th><th>Отклонение</th></tr></thead><tbody>
+    <tr><td>B2C</td><td>2</td><td>1.8</td><td>−10%</td></tr>
+    <tr><td>B2B-Профессионал</td><td>4</td><td>3.1</td><td>−22%</td></tr>
+    <tr><td>B2B-Снабженец</td><td>8</td><td>7.4</td><td>−8%</td></tr>
+    <tr><td>B2B-Архитектор</td><td>6</td><td>4.2</td><td>−30%</td></tr>
+    <tr><td>B2B-Дистрибьютор</td><td>5</td><td>5.3</td><td>+6%</td></tr>
+    <tr><td>B2B-Розница</td><td>6</td><td>5.8</td><td>−3%</td></tr>
+    <tr><td>B2G</td><td>7</td><td>6.2</td><td>−11%</td></tr>
+  </tbody></table>
+</div></div>
+
+<div class="panel" id="kpi">
+  <h2>KPI план/факт в цифрах</h2>
+  <div class="legend-pf">
+    <span><i style="background:var(--ok)"></i> OK (≥ 95%)</span>
+    <span><i style="background:var(--warn)"></i> Внимание (75–94%)</span>
+    <span><i style="background:var(--danger)"></i> Риск (< 75%)</span>
+  </div>
+
+  <h3>Скорость</h3>
+  <div class="pf-row" style="background:var(--panel2);font-weight:600;font-size:11px;text-transform:uppercase"><div>KPI</div><div style="text-align:right">План</div><div style="text-align:right">Факт</div><div style="text-align:right">%</div><div style="text-align:center">Статус</div></div>
+  <div class="pf-row"><div class="name">Время первого ответа B2C</div><div class="num">15 мин</div><div class="num">17 мин</div><div class="pct">88%</div><div class="status warn">warn</div></div>
+  <div class="pf-row"><div class="name">Время первого ответа B2B</div><div class="num">2 ч</div><div class="num">2 ч 34 мин</div><div class="pct">78%</div><div class="status warn">warn</div></div>
+  <div class="pf-row"><div class="name">Скорость выставления счёта</div><div class="num">4 ч</div><div class="num">5 ч 12 мин</div><div class="pct">77%</div><div class="status warn">warn</div></div>
+  <div class="pf-row"><div class="name">Цикл сделки B2C</div><div class="num">2 дня</div><div class="num">2 дня</div><div class="pct">100%</div><div class="status ok">ok</div></div>
+  <div class="pf-row"><div class="name">Цикл сделки B2B-профессионал</div><div class="num">7 дней</div><div class="num">9 дней</div><div class="pct">78%</div><div class="status warn">warn</div></div>
+  <div class="pf-row"><div class="name">Цикл сделки B2B-снабженец</div><div class="num">45 дней</div><div class="num">58 дней</div><div class="pct">78%</div><div class="status warn">warn</div></div>
+  <div class="pf-row"><div class="name">Цикл КП</div><div class="num">2 дня</div><div class="num">2.8 дня</div><div class="pct">71%</div><div class="status bad">bad</div></div>
+  <div class="pf-row"><div class="name">Цикл договора</div><div class="num">5 дней</div><div class="num">6.5 дней</div><div class="pct">77%</div><div class="status warn">warn</div></div>
+
+  <h3>Конверсия</h3>
+  <div class="pf-row" style="background:var(--panel2);font-weight:600;font-size:11px;text-transform:uppercase"><div>KPI</div><div style="text-align:right">План</div><div style="text-align:right">Факт</div><div style="text-align:right">%</div><div style="text-align:center">Статус</div></div>
+  <div class="pf-row"><div class="name">Лид → КП</div><div class="num">65%</div><div class="num">58%</div><div class="pct">89%</div><div class="status warn">warn</div></div>
+  <div class="pf-row"><div class="name">КП → счёт</div><div class="num">80%</div><div class="num">72%</div><div class="pct">90%</div><div class="status warn">warn</div></div>
+  <div class="pf-row"><div class="name">Счёт → оплата</div><div class="num">85%</div><div class="num">76%</div><div class="pct">89%</div><div class="status warn">warn</div></div>
+  <div class="pf-row"><div class="name">Оплата → отгрузка</div><div class="num">98%</div><div class="num">97%</div><div class="pct">99%</div><div class="status ok">ok</div></div>
+  <div class="pf-row"><div class="name">Образец → сделка</div><div class="num">50%</div><div class="num">38%</div><div class="pct">76%</div><div class="status warn">warn</div></div>
+  <div class="pf-row"><div class="name">Спецификация → сделка</div><div class="num">35%</div><div class="num">22%</div><div class="pct">63%</div><div class="status bad">bad</div></div>
+  <div class="pf-row"><div class="name">Тендер → контракт (win rate)</div><div class="num">30%</div><div class="num">21%</div><div class="pct">70%</div><div class="status bad">bad</div></div>
+
+  <h3>Финансы</h3>
+  <div class="pf-row" style="background:var(--panel2);font-weight:600;font-size:11px;text-transform:uppercase"><div>KPI</div><div style="text-align:right">План</div><div style="text-align:right">Факт</div><div style="text-align:right">%</div><div style="text-align:center">Статус</div></div>
+  <div class="pf-row"><div class="name">Доля оплаченных счетов</div><div class="num">85%</div><div class="num">76%</div><div class="pct">89%</div><div class="status warn">warn</div></div>
+  <div class="pf-row"><div class="name">Средний срок оплаты</div><div class="num">14 дней</div><div class="num">18 дней</div><div class="pct">78%</div><div class="status warn">warn</div></div>
+  <div class="pf-row"><div class="name">Просроченная дебиторка</div><div class="num">≤3%</div><div class="num">5.8%</div><div class="pct">52%</div><div class="status bad">bad</div></div>
+
+  <h3>Активность</h3>
+  <div class="pf-row" style="background:var(--panel2);font-weight:600;font-size:11px;text-transform:uppercase"><div>KPI</div><div style="text-align:right">План</div><div style="text-align:right">Факт</div><div style="text-align:right">%</div><div style="text-align:center">Статус</div></div>
+  <div class="pf-row"><div class="name">Касания на сделку</div><div class="num">5</div><div class="num">4.1</div><div class="pct">82%</div><div class="status warn">warn</div></div>
+  <div class="pf-row"><div class="name">Задачи в срок</div><div class="num">90%</div><div class="num">78%</div><div class="pct">87%</div><div class="status warn">warn</div></div>
+  <div class="pf-row"><div class="name">Доля сделок без активности</div><div class="num">≤10%</div><div class="num">17%</div><div class="pct">59%</div><div class="status bad">bad</div></div>
+
+  <h3>Повторные</h3>
+  <div class="pf-row" style="background:var(--panel2);font-weight:600;font-size:11px;text-transform:uppercase"><div>KPI</div><div style="text-align:right">План</div><div style="text-align:right">Факт</div><div style="text-align:right">%</div><div style="text-align:center">Статус</div></div>
+  <div class="pf-row"><div class="name">Доля повторных продаж</div><div class="num">40%</div><div class="num">31%</div><div class="pct">78%</div><div class="status warn">warn</div></div>
+  <div class="pf-row"><div class="name">Кросс-сейл</div><div class="num">25%</div><div class="num">18%</div><div class="pct">72%</div><div class="status bad">bad</div></div>
+  <div class="pf-row"><div class="name">LTV</div><div class="num">480 000 ₽</div><div class="num">395 000 ₽</div><div class="pct">82%</div><div class="status warn">warn</div></div>
+
+  <h3>Дисциплина</h3>
+  <div class="pf-row" style="background:var(--panel2);font-weight:600;font-size:11px;text-transform:uppercase"><div>KPI</div><div style="text-align:right">План</div><div style="text-align:right">Факт</div><div style="text-align:right">%</div><div style="text-align:center">Статус</div></div>
+  <div class="pf-row"><div class="name">Заполняемость полей</div><div class="num">100%</div><div class="num">89%</div><div class="pct">89%</div><div class="status warn">warn</div></div>
+  <div class="pf-row"><div class="name">Доля отказов с причиной</div><div class="num">100%</div><div class="num">94%</div><div class="pct">94%</div><div class="status warn">warn</div></div>
+  <div class="pf-row"><div class="name">Соблюдение SLA</div><div class="num">95%</div><div class="num">88%</div><div class="pct">93%</div><div class="status warn">warn</div></div>
+
+  <h3>Руководитель</h3>
+  <div class="pf-row" style="background:var(--panel2);font-weight:600;font-size:11px;text-transform:uppercase"><div>KPI</div><div style="text-align:right">План</div><div style="text-align:right">Факт</div><div style="text-align:right">%</div><div style="text-align:center">Статус</div></div>
+  <div class="pf-row"><div class="name">Выполнение плана продаж</div><div class="num">100%</div><div class="num">81%</div><div class="pct">81%</div><div class="status warn">warn</div></div>
+  <div class="pf-row"><div class="name">Загрузка менеджеров</div><div class="num">85%</div><div class="num">73%</div><div class="pct">86%</div><div class="status warn">warn</div></div>
+  <div class="pf-row"><div class="name">NPS</div><div class="num">60</div><div class="num">47</div><div class="pct">78%</div><div class="status warn">warn</div></div>
+</div>
+
+<div class="footer">GFLEX · Коммерческий блок в Битрикс24 · v3 · 2026</div>
+<script>
+  document.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+      const panel = document.getElementById(t.dataset.tab);
+      if (panel) panel.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+</script>
+
+<script>
+(function(){
+  var DATA = {
+    month: {
+      kpi:{revenue:{value:'238 млн ₽',sub:'план 292 млн',bar:81,barClass:'warn',deltaText:'▼ 81% выполнения',deltaClass:'down'},deals:{value:'393',sub:'план 467',bar:84,barClass:'warn',deltaText:'▼ 84%',deltaClass:'down'},avg_check:{value:'603 тыс ₽',sub:'план 625 тыс',bar:96,barClass:'ok',deltaText:'▼ 96%',deltaClass:'down'},sla:{value:'88%',sub:'план 95%',bar:88,barClass:'warn',deltaText:'▼ 93% от плана',deltaClass:'down'},receivables:{value:'5.8%',sub:'план ≤3%',bar:58,barClass:'bad',deltaText:'▲ превышение',deltaClass:'down'},clients:{value:'380',sub:'план 450',bar:84,barClass:'warn',deltaText:'▼ 84%',deltaClass:'down'}},
+      funnelTitle:'Воронка продаж (месяц)',
+      funnel:[{lbl:'Лиды',num:'800',conv:'100%',w:100,bg:'rgba(56,189,248,.35)'},{lbl:'Квалифицировано',num:'576',conv:'72%',w:72,bg:'rgba(56,189,248,.45)'},{lbl:'КП / Счёт',num:'416',conv:'52%',w:52,bg:'rgba(34,211,238,.5)'},{lbl:'Оплата',num:'304',conv:'38%',w:38,bg:'rgba(34,197,94,.55)'},{lbl:'Отгрузка',num:'264',conv:'33%',w:33,bg:'rgba(34,197,94,.75)'},{lbl:'Повторные',num:'82',conv:'10%',w:10,bg:'rgba(139,92,246,.6)'}],
+      sla:[{lbl:'B2C',v:94,cls:'ok'},{lbl:'B2B-Профессионал',v:86,cls:'warn'},{lbl:'B2B-Снабженец',v:79,cls:'warn'},{lbl:'B2B-Архитектор',v:72,cls:'bad'},{lbl:'B2B-Дистрибьютор',v:88,cls:'ok'},{lbl:'B2B-Розница',v:91,cls:'ok'},{lbl:'B2G',v:83,cls:'warn'}],
+      managers:[{name:'Иванов А.',plan:'1 000 000',fact:'1 120 833',pct:'112%',status:'OK',cls:'ok'},{name:'Петрова М.',plan:'833 333',fact:'758 333',pct:'91%',status:'внимание',cls:'warn'},{name:'Сидоров К.',plan:'1 166 667',fact:'933 333',pct:'80%',status:'риск',cls:'bad'},{name:'Кузнецов Д.',plan:'666 667',fact:'716 667',pct:'108%',status:'OK',cls:'ok'},{name:'Морозова Е.',plan:'750 000',fact:'525 000',pct:'70%',status:'риск',cls:'bad'}],
+      alerts:[{cls:'danger',html:'<b>Дебиторка (месяц):</b> 5.8% против плана 3%. Просрочка у 14 клиентов на 87 млн ₽.'},{cls:'warn',html:'<b>SLA B2B-Архитектор (месяц):</b> 72% против плана 95%. Время ответа на технические консультации.'},{cls:'warn',html:'<b>Повторные (месяц):</b> 31% против 40%. Кросс-сейл — 18% сделок с доп. продуктами.'},{cls:'warn',html:'<b>Win rate тендеров (месяц):</b> 21% против 30%. Заявки подаются за 1 день до дедлайна.'},{cls:'ok',html:'<b>Иванов А., Кузнецов Д.</b> — перевыполняют план на 8–12%.'}],
+      activity:[{branch:'B2C',plan:'2',fact:'1.8',dev:'−10%'},{branch:'B2B-Профессионал',plan:'4',fact:'3.1',dev:'−22%'},{branch:'B2B-Снабженец',plan:'8',fact:'7.4',dev:'−8%'},{branch:'B2B-Архитектор',plan:'6',fact:'4.2',dev:'−30%'},{branch:'B2B-Дистрибьютор',plan:'5',fact:'5.3',dev:'+6%'},{branch:'B2B-Розница',plan:'6',fact:'5.8',dev:'−3%'},{branch:'B2G',plan:'7',fact:'6.2',dev:'−11%'}]
+    },
+    quarter: {
+      kpi:{revenue:{value:'713 млн ₽',sub:'план 875 млн',bar:81,barClass:'warn',deltaText:'▼ 81% выполнения',deltaClass:'down'},deals:{value:'1 180',sub:'план 1 400',bar:84,barClass:'warn',deltaText:'▼ 84%',deltaClass:'down'},avg_check:{value:'603 тыс ₽',sub:'план 625 тыс',bar:96,barClass:'ok',deltaText:'▼ 96%',deltaClass:'down'},sla:{value:'87%',sub:'план 95%',bar:87,barClass:'warn',deltaText:'▼ 92% от плана',deltaClass:'down'},receivables:{value:'5.4%',sub:'план ≤3%',bar:54,barClass:'bad',deltaText:'▲ превышение',deltaClass:'down'},clients:{value:'880',sub:'план 1 100',bar:80,barClass:'warn',deltaText:'▼ 80%',deltaClass:'down'}},
+      funnelTitle:'Воронка продаж (квартал)',
+      funnel:[{lbl:'Лиды',num:'2 400',conv:'100%',w:100,bg:'rgba(56,189,248,.35)'},{lbl:'Квалифицировано',num:'1 728',conv:'72%',w:72,bg:'rgba(56,189,248,.45)'},{lbl:'КП / Счёт',num:'1 248',conv:'52%',w:52,bg:'rgba(34,211,238,.5)'},{lbl:'Оплата',num:'912',conv:'38%',w:38,bg:'rgba(34,197,94,.55)'},{lbl:'Отгрузка',num:'792',conv:'33%',w:33,bg:'rgba(34,197,94,.75)'},{lbl:'Повторные',num:'246',conv:'10%',w:10,bg:'rgba(139,92,246,.6)'}],
+      sla:[{lbl:'B2C',v:91,cls:'ok'},{lbl:'B2B-Профессионал',v:84,cls:'warn'},{lbl:'B2B-Снабженец',v:78,cls:'warn'},{lbl:'B2B-Архитектор',v:70,cls:'bad'},{lbl:'B2B-Дистрибьютор',v:87,cls:'ok'},{lbl:'B2B-Розница',v:89,cls:'ok'},{lbl:'B2G',v:82,cls:'warn'}],
+      managers:[{name:'Иванов А.',plan:'3 000 000',fact:'3 362 500',pct:'112%',status:'OK',cls:'ok'},{name:'Петрова М.',plan:'2 500 000',fact:'2 275 000',pct:'91%',status:'внимание',cls:'warn'},{name:'Сидоров К.',plan:'3 500 000',fact:'2 800 000',pct:'80%',status:'риск',cls:'bad'},{name:'Кузнецов Д.',plan:'2 000 000',fact:'2 150 000',pct:'108%',status:'OK',cls:'ok'},{name:'Морозова Е.',plan:'2 250 000',fact:'1 575 000',pct:'70%',status:'риск',cls:'bad'}],
+      alerts:[{cls:'danger',html:'<b>Дебиторка (квартал):</b> 5.4% против плана 3%. Просрочка у 14 клиентов на 87 млн ₽.'},{cls:'warn',html:'<b>SLA B2B-Архитектор (квартал):</b> 70% против плана 95%. Нужен второй инженер.'},{cls:'warn',html:'<b>Повторные (квартал):</b> 30% против 40%. Кросс-сейл растёт медленно — 18% сделок.'},{cls:'warn',html:'<b>Win rate тендеров (квартал):</b> 21% против 30%. Подготовка заявок — за 1 день до дедлайна.'},{cls:'ok',html:'<b>Иванов А., Кузнецов Д.</b> — перевыполняют план на 8–12%.'}],
+      activity:[{branch:'B2C',plan:'2',fact:'1.75',dev:'−12%'},{branch:'B2B-Профессионал',plan:'4',fact:'2.9',dev:'−27%'},{branch:'B2B-Снабженец',plan:'8',fact:'7.2',dev:'−10%'},{branch:'B2B-Архитектор',plan:'6',fact:'4.0',dev:'−33%'},{branch:'B2B-Дистрибьютор',plan:'5',fact:'5.2',dev:'+4%'},{branch:'B2B-Розница',plan:'6',fact:'5.7',dev:'−5%'},{branch:'B2G',plan:'7',fact:'6.1',dev:'−13%'}]
+    },
+    year: {
+      kpi:{revenue:{value:'2.85 млрд ₽',sub:'план 3.5 млрд',bar:81,barClass:'warn',deltaText:'▼ 81% выполнения',deltaClass:'down'},deals:{value:'4 720',sub:'план 5 600',bar:84,barClass:'warn',deltaText:'▼ 84%',deltaClass:'down'},avg_check:{value:'603 тыс ₽',sub:'план 625 тыс',bar:96,barClass:'ok',deltaText:'▼ 96%',deltaClass:'down'},sla:{value:'84%',sub:'план 95%',bar:84,barClass:'warn',deltaText:'▼ 88% от плана',deltaClass:'down'},receivables:{value:'5.1%',sub:'план ≤3%',bar:51,barClass:'bad',deltaText:'▲ превышение',deltaClass:'down'},clients:{value:'1 980',sub:'план 2 400',bar:83,barClass:'warn',deltaText:'▼ 83%',deltaClass:'down'}},
+      funnelTitle:'Воронка продаж (год)',
+      funnel:[{lbl:'Лиды',num:'9 600',conv:'100%',w:100,bg:'rgba(56,189,248,.35)'},{lbl:'Квалифицировано',num:'6 912',conv:'72%',w:72,bg:'rgba(56,189,248,.45)'},{lbl:'КП / Счёт',num:'4 992',conv:'52%',w:52,bg:'rgba(34,211,238,.5)'},{lbl:'Оплата',num:'3 648',conv:'38%',w:38,bg:'rgba(34,197,94,.55)'},{lbl:'Отгрузка',num:'3 168',conv:'33%',w:33,bg:'rgba(34,197,94,.75)'},{lbl:'Повторные',num:'984',conv:'10%',w:10,bg:'rgba(139,92,246,.6)'}],
+      sla:[{lbl:'B2C',v:88,cls:'ok'},{lbl:'B2B-Профессионал',v:82,cls:'warn'},{lbl:'B2B-Снабженец',v:77,cls:'warn'},{lbl:'B2B-Архитектор',v:68,cls:'bad'},{lbl:'B2B-Дистрибьютор',v:86,cls:'ok'},{lbl:'B2B-Розница',v:88,cls:'ok'},{lbl:'B2G',v:81,cls:'warn'}],
+      managers:[{name:'Иванов А.',plan:'12 000 000',fact:'13 450 000',pct:'112%',status:'OK',cls:'ok'},{name:'Петрова М.',plan:'10 000 000',fact:'9 100 000',pct:'91%',status:'внимание',cls:'warn'},{name:'Сидоров К.',plan:'14 000 000',fact:'11 200 000',pct:'80%',status:'риск',cls:'bad'},{name:'Кузнецов Д.',plan:'8 000 000',fact:'8 600 000',pct:'108%',status:'OK',cls:'ok'},{name:'Морозова Е.',plan:'9 000 000',fact:'6 300 000',pct:'70%',status:'риск',cls:'bad'}],
+      alerts:[{cls:'danger',html:'<b>Дебиторка (год):</b> 5.1% против плана 3%. Просрочка у 14 клиентов на 87 млн ₽.'},{cls:'warn',html:'<b>SLA B2B-Архитектор (год):</b> 68% против плана 95%. Устойчивое отставание — нужен второй инженер.'},{cls:'warn',html:'<b>Повторные (год):</b> 28% против 40%. Кросс-сейл работает плохо весь год.'},{cls:'warn',html:'<b>Win rate тендеров (год):</b> 19% против 30%. Процесс подачи заявок требует пересборки.'},{cls:'ok',html:'<b>Иванов А., Кузнецов Д.</b> — стабильно перевыполняют план на 8–12%.'}],
+      activity:[{branch:'B2C',plan:'2',fact:'1.7',dev:'−15%'},{branch:'B2B-Профессионал',plan:'4',fact:'2.8',dev:'−30%'},{branch:'B2B-Снабженец',plan:'8',fact:'7.0',dev:'−12%'},{branch:'B2B-Архитектор',plan:'6',fact:'3.8',dev:'−37%'},{branch:'B2B-Дистрибьютор',plan:'5',fact:'5.0',dev:'0%'},{branch:'B2B-Розница',plan:'6',fact:'5.6',dev:'−7%'},{branch:'B2G',plan:'7',fact:'6.0',dev:'−14%'}]
+    }
+  };
+  function setKpi(d){document.querySelectorAll('#report .kpi-card[data-kpi]').forEach(function(card){var it=d.kpi[card.getAttribute('data-kpi')];if(!it)return;var v=card.querySelector('.value');if(v)v.textContent=it.value;var s=card.querySelector('.sub');if(s)s.textContent=it.sub;var dt=card.querySelector('.delta');if(dt){dt.textContent=it.deltaText;dt.className='delta '+it.deltaClass;}var b=card.querySelector('.bar-fill');if(b){b.className='bar-fill '+it.barClass;b.style.width=it.bar+'%';}});}
+  function htmlFunnel(rows){return rows.map(function(r){return '<div class="funnel-row"><div class="lbl">'+r.lbl+'</div><div class="bar-wrap"><div class="bar-val" style="width:'+r.w+'%;background:'+r.bg+'">'+r.num+'</div></div><div class="num">'+r.num+'</div><div class="conv">'+r.conv+'</div></div>';}).join('');}
+  function htmlSla(rows){return '<div class="dash-grid">'+rows.map(function(r){return '<div class="kpi-card"><div class="label">'+r.lbl+'</div><div class="value">'+r.v+'%</div><div class="bar"><div class="bar-fill '+r.cls+'" style="width:'+r.v+'%"></div></div></div>';}).join('')+'</div>';}
+  function htmlManagers(rows){return '<table><thead><tr><th>Менеджер</th><th>План, ₽</th><th>Факт, ₽</th><th>%</th><th>Статус</th></tr></thead><tbody>'+rows.map(function(r){return '<tr><td>'+r.name+'</td><td>'+r.plan+'</td><td>'+r.fact+'</td><td>'+r.pct+'</td><td><span class="status '+r.cls+'">'+r.status+'</span></td></tr>';}).join('')+'</tbody></table>';}
+  function htmlAlerts(rows){return rows.map(function(r){return '<div class="alert '+r.cls+'">'+r.html+'</div>';}).join('');}
+  function htmlActivity(rows){return '<table><thead><tr><th>Ветка</th><th>План</th><th>Факт</th><th>Отклонение</th></tr></thead><tbody>'+rows.map(function(r){return '<tr><td>'+r.branch+'</td><td>'+r.plan+'</td><td>'+r.fact+'</td><td>'+r.dev+'</td></tr>';}).join('')+'</tbody></table>';}
+  function apply(period){var d=DATA[period];if(!d)return;setKpi(d);var q=function(s){return document.querySelector('#report [data-sect="'+s+'"]');};var f=q('funnel');if(f)f.innerHTML=htmlFunnel(d.funnel);var s=q('sla');if(s)s.innerHTML=htmlSla(d.sla);var mm=q('managers');if(mm)mm.innerHTML=htmlManagers(d.managers);var a=q('alerts');if(a)a.innerHTML=htmlAlerts(d.alerts);var c=q('activity');if(c)c.innerHTML=htmlActivity(d.activity);var t=document.querySelector('#report [data-sect-title="funnel"]');if(t)t.textContent=d.funnelTitle;}
+  document.querySelectorAll('#report-period-switch .period-btn').forEach(function(btn){btn.addEventListener('click',function(){document.querySelectorAll('#report-period-switch .period-btn').forEach(function(b){b.classList.remove('active');});btn.classList.add('active');apply(btn.getAttribute('data-period'));});});
+  apply('year');
+})();
+</script>
+
+</body>
+</html>
