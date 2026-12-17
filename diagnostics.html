@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Диагностика: переключатель периода в CRM (отчёт руководителя)</title><style>
+:root{--bg:#0f172a;--panel:#1e293b;--border:#334155;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--accent2:#22d3ee;--ok:#22c55e;--warn:#f59e0b;--danger:#ef4444}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif;font-size:15px;line-height:1.6}
+.topnav{display:flex;gap:18px;align-items:center;padding:10px 24px;background:var(--panel);border-bottom:1px solid var(--border);font-size:13px;position:sticky;top:0;z-index:5}
+.topnav a{color:var(--accent);text-decoration:none}
+.topnav a:first-child{color:var(--muted)}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 28px 70px}
+h1{font-size:26px;line-height:1.3;margin:8px 0 18px;color:#fff}
+h2{font-size:20px;margin:34px 0 12px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:6px}
+h3{font-size:16px;margin:24px 0 8px;color:var(--accent2)}
+h4{font-size:15px;margin:18px 0 6px;color:#e2e8f0}
+p{margin:8px 0}
+b{color:#fff}
+a{color:#7dd3fc}
+code{background:#1e293b;border:1px solid #334155;border-radius:4px;padding:1px 5px;font-size:12.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+table{border-collapse:collapse;width:100%;margin:12px 0 18px;font-size:13.5px}
+th,td{border:1px solid var(--border);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:var(--panel);color:#fff;font-weight:600}
+tbody tr:nth-child(even){background:rgba(30,41,59,.45)}
+ul,ol{margin:8px 0;padding-left:24px}
+li{margin:4px 0}
+blockquote{margin:14px 0;padding:10px 16px;border-left:3px solid var(--accent);background:var(--panel);color:#cbd5e1}
+.toc{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px 18px;margin:18px 0 26px}
+.toc b{display:block;margin-bottom:6px;color:#fff}
+.toc ul{margin:4px 0 0 0;padding:0;columns:2;column-gap:32px}
+.toc li{list-style:none;margin:3px 0;break-inside:avoid}
+.toc a{color:#7dd3fc;text-decoration:none}
+hr{border:none;border-top:1px solid var(--border);margin:24px 0}
+@media(max-width:760px){.toc ul{columns:1}.wrap{padding:16px}}
+@media print{body{background:#fff;color:#111}.topnav{display:none}.toc{display:none}a{color:#111}h2{color:#111}}
+</style></head><body>
+<nav class="topnav"><a href="index.html">← CRM</a><a href="manual.html">Руководство</a><a href="diagnostics.html">Диагностика</a></nav>
+<main class="wrap">
+<h1>Диагностика: переключатель периода в CRM (отчёт руководителя)</h1>
+<nav class="toc"><b>Содержание</b><ul class="toc-list"><li><a href="#sec-1">Вывод</a></li><li><a href="#sec-2">Проверки</a></li><li><a href="#sec-3">Эволюция по бэкапам (подтверждает, что восстановлена актуальная версия)</a></li><li><a href="#sec-4">Находки и пробелы</a></li><li><a href="#sec-5">Обновление 2026-12-16 (после исправлений)</a></li><li><a href="#sec-6">Обновление 2026-12-17 (решение заказчика)</a></li></ul></nav>
+<p><b>Проект:</b> Битрикс 24_Gflex_fin<br><b>Дата:</b> 2026-12-16<br><b>Объект:</b> <code>03_CRM/gflex_crm_v3.html</code> — восстановлен из git-репозитория <code>~/Desktop</code> (<code>github.com/a9856870444-design/gflex-crm.git</code>, ветка <code>main</code>, коммит <code>9fb6aa1</code>, файл <code>HEAD:index.html</code>, 898 строк, sha256 <code>399d9622…c92b</code>).<br><b>Метод:</b> чтение HTML и JS, синтаксическая проверка скриптов <code>node --check</code> (v26.14.0), разбор объекта <code>DATA</code> и сверка с бэкапами. Браузерная/визуальная проверка не выполнялась.</p>
+<h2 id="sec-1">Вывод</h2>
+<p>Переключатель периода реализован <b>для всего состава «Отчёта руководителя»</b>: 3 периода (1 мес / 1 кв / 1 год) обновляют 6 карточек Top KPI и все 5 блоков ниже. При загрузке применяется «1 год». Вкладка «Лид» присутствует, всего вкладок 13.</p>
+<h2 id="sec-2">Проверки</h2>
+<table><thead><tr><th>Что проверялось</th><th>Результат</th><th>Якорь в <code>03_CRM/gflex_crm_v3.html</code></th></tr></thead><tbody><tr><td>Кнопки периода</td><td>3 шт.: <code>month</code>, <code>quarter</code>, <code>year</code>; активна по умолчанию <code>year</code></td><td>строки 657–660</td></tr><tr><td>Обработчик</td><td>клик снимает/ставит <code>.active</code> и вызывает <code>apply(data-period)</code></td><td>строка 892</td></tr><tr><td>Стартовое состояние</td><td><code>apply(&#x27;year&#x27;)</code> при загрузке; соответствует активной кнопке</td><td>строка 893</td></tr><tr><td>Top KPI</td><td>6 карточек <code>data-kpi</code>: revenue, deals, avg_check, sla, receivables, clients — обновляются в <code>setKpi()</code></td><td>строки 664, 671, 678, 685, 692, 699; функция <code>setKpi</code></td></tr><tr><td>Воронка продаж</td><td>блок <code>data-sect=&quot;funnel&quot;</code> перерисовывается <code>htmlFunnel()</code>, заголовок меняется через <code>data-sect-title</code></td><td>строки 708, 891</td></tr><tr><td>SLA по веткам</td><td>блок <code>data-sect=&quot;sla&quot;</code> — <code>htmlSla()</code></td><td>строка 740</td></tr><tr><td>План/факт по менеджерам</td><td>блок <code>data-sect=&quot;managers&quot;</code> — <code>htmlManagers()</code></td><td>строка 752</td></tr><tr><td>Алерты (требуют решения)</td><td>блок <code>data-sect=&quot;alerts&quot;</code> — <code>htmlAlerts()</code></td><td>строка 761</td></tr><tr><td>Активность (касания на сделку)</td><td>блок <code>data-sect=&quot;activity&quot;</code> — <code>htmlActivity()</code></td><td>строка 768</td></tr><tr><td>Полнота данных</td><td>Для каждого из <code>month/quarter/year</code> есть все 6 KPI и все 5 блоков: funnel 6 строк, SLA 7, менеджеры 5, алерты 5, активность 7</td><td>объект <code>DATA</code></td></tr><tr><td>Синтаксис JS</td><td>2 <code>&lt;script&gt;</code>-блока: <code>node --check</code> — OK</td><td>—</td></tr><tr><td>Вкладки</td><td>13, в т.ч. <code>data-tab=&quot;lead&quot;</code></td><td>строки 136–148</td></tr></tbody></table>
+<h2 id="sec-3">Эволюция по бэкапам (подтверждает, что восстановлена актуальная версия)</h2>
+<table><thead><tr><th>Файл</th><th>Вкладка «Лид»</th><th>Переключатель</th><th>6 карточек KPI</th><th>5 блоков <code>data-sect</code></th></tr></thead><tbody><tr><td><code>gflex_crm_v3_backup_20261125_2051.html</code></td><td>нет</td><td>нет</td><td>нет</td><td>нет</td></tr><tr><td><code>gflex_crm_v3_before_lead_20261125_2100.html</code></td><td>нет</td><td>нет</td><td>нет</td><td>нет</td></tr><tr><td><code>gflex_crm_v3_before_lead.html</code></td><td>есть</td><td>нет</td><td>нет</td><td>нет</td></tr><tr><td><code>gflex_crm_v3_before_period.html</code></td><td>есть</td><td>нет</td><td>нет</td><td>нет</td></tr><tr><td><code>gflex_crm_v3_before_alldyn.html</code></td><td>есть</td><td>есть</td><td>есть</td><td>нет</td></tr><tr><td><b><code>gflex_crm_v3.html</code> (git HEAD)</b></td><td><b>есть</b></td><td><b>есть</b></td><td><b>есть</b></td><td><b>есть</b></td></tr></tbody></table>
+<h2 id="sec-4">Находки и пробелы</h2>
+<ol><li><b>Техдок:</b> в шапке <code>gflex_crm_technical_spec.md</code> указано <code>**Версия:** 3.0</code>, при этом в истории изменений есть строка <code>3.1</code> (раздел 4a «Лид», Приложение А — 13 вкладок) и сам раздел 4a в файле присутствует (строка 90). Расхождение только в поле «Версия» шапки.</li><li><b>Вкладка «KPI план/факт в цифрах» (<code>#kpi</code>) не переключается</b> — она статическая, вне <code>#report</code>; <code>apply()</code> затрагивает только <code>#report</code>. Если «все метрики» должно включать и эту вкладку — она не покрыта.</li><li><b>Данные демонстрационные:</b> значения в <code>DATA</code> заданы вручную (пропорции одинаковые во всех периодах), не поступают из Битрикс24/1С. Это прототип, не интеграция.</li><li><b>Браузерная проверка не выполнялась</b> — подтверждены структура, синтаксис и полнота данных, но не фактическая отрисовка в браузере.</li><li><b>Рабочий файл в <code>~/Desktop</code>:</b> <code>git status</code> показывает <code>D index.html</code>; восстановленный <code>gflex_crm_v3.html</code> лежит в проекте, репозиторий и Desktop не изменялись.</li><li><b>Финал в чате не подтверждён:</b> последний ответ чата — скрипт на все блоки; результат зафиксирован только в git-коммите от 2026-11-25 22:23 МСК (после завершения чата в 21:53 МСК), но в файле присутствует.</li></ol>
+<h2 id="sec-5">Обновление 2026-12-16 (после исправлений)</h2>
+<ul><li>В <code>03_CRM/gflex_crm_v3.html</code> исправлены два дефекта, найденные при подготовке руководства: (1) подпись карточки выручки теперь меняется на «(месяц)» / «(квартал)» / «(год)» вместе с периодом; (2) в «SLA по веткам» добавлена карточка «Образцы» (76 %, одинаковая для трёх периодов — других данных в исходнике нет), блок снова показывает 8 веток.</li><li>Строка «SLA 7» в таблице проверок выше относится к состоянию до правки; после правки — 8 строк. Новый sha256 файла: <code>77704d3d…d988</code>.</li></ul>
+<h2 id="sec-6">Обновление 2026-12-17 (решение заказчика)</h2>
+<ul><li>«Образцы» убраны из блока «SLA по веткам» и из <code>DATA.sla</code> (включая статическую разметку): в блоке 7 веток — B2C, B2B-Профессионал, B2B-Снабженец, B2B-Архитектор, B2B-Дистрибьютор, B2B-Розница, B2G. «Образцы» остаются субпроцессом (отдельная вкладка). Значение 76 % совпадало с KPI «Образец → сделка» (план 50 %, факт 38 %) и как SLA не используется.</li><li>Проверено headless Chrome 159: во всех периодах 7 карточек SLA, подпись периода работает, JS-ошибок 0. Новый sha256 файла: <code>9d584e01…d3a</code>; коммит <code>32ef795</code>; GitHub Pages отдаёт версию без «Образцов» в SLA.</li></ul>
+</main>
+</body></html>
