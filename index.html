@@ -147,6 +147,7 @@
   <button class="tab b2g" data-tab="b2g">B2G: Тендер</button>
   <button class="tab p" data-tab="samples">⟳ Образцы (триггер)</button>
   <button class="tab" data-tab="invoice1c">Счёт и 1С</button>
+  <button class="tab" data-tab="invoicecrm">Счёт в CRM + 1С</button>
   <button class="tab" data-tab="cross">Сквозные + правила</button>
   <button class="tab r" data-tab="report">📊 Отчёт руководителя</button>
   <button class="tab r" data-tab="kpi">KPI план/факт</button>
@@ -654,7 +655,7 @@
 
 <div class="panel" id="invoice1c">
   <h2>Счёт и 1С — целевая схема</h2>
-  <div class="note info"><b>Проектная ветка.</b> Граница: CRM — целевая система по клиентам и сделкам; 1С — источник счетов, оплат, реализаций и документов. Счёт создаётся в 1С; CRM показывает его номер, статус, сумму и связанные документы.</div>
+  <div class="note info"><b>Проектная ветка.</b> Граница: CRM — целевая система по клиентам и сделкам; 1С — источник счетов, оплат, реализаций и документов. Счёт создаётся в 1С; CRM показывает его номер, статус, сумму и связанные документы. Альтернатива с созданием счёта в CRM — ветка «Счёт в CRM + 1С».</div>
 
   <h3>Кто ведёт данные</h3>
   <table><thead><tr><th>Объект</th><th>Ведёт</th><th>Обмен</th><th>Что видно в CRM</th><th>Где в 1С</th></tr></thead><tbody>
@@ -710,6 +711,68 @@
   </tbody></table>
 
   <div class="note"><b>Что это меняет:</b> счёт не создаётся в CRM; CRM ведёт клиента, сделку, задачи и показывает данные счёта. Документы и проведение остаются в 1С. Поля из материалов 1С (контакты, менеджер, доставка, причины закрытия) переносятся в карточку клиента и сделку CRM.</div>
+</div>
+
+<div class="panel" id="invoicecrm">
+  <h2>Счёт в CRM + обмен с 1С</h2>
+  <div class="note info"><b>Проектная ветка.</b> База клиентов, договоры, спецификации и счёт создаются в CRM. 1С получает заказ/счёт, а обратно возвращает оплаты, реализации и документы. Альтернатива ветке «Счёт и 1С».</div>
+
+  <h3>Кто ведёт данные</h3>
+  <table><thead><tr><th>Объект</th><th>Ведёт</th><th>Обмен</th><th>Что видно в CRM</th><th>Где в 1С</th></tr></thead><tbody>
+    <tr><td>Компания, контакт, ответственный</td><td>CRM</td><td>CRM → 1С</td><td>Карточка клиента и контакты</td><td>Контрагент и контактное лицо</td></tr>
+    <tr><td>Менеджер-выгодоприобретатель</td><td>CRM</td><td>CRM → 1С</td><td>Поле сделки</td><td>Поле «Менеджер» заказа</td></tr>
+    <tr><td>Сделка, этап, задачи</td><td>CRM</td><td>—</td><td>Воронка, SLA, напоминания</td><td>—</td></tr>
+    <tr><td>Договор, спецификация</td><td>CRM</td><td>CRM → 1С</td><td>Номер, статус, условия</td><td>Учётный договор и спецификация</td></tr>
+    <tr><td>Счёт</td><td>CRM</td><td>CRM → 1С</td><td>Форма счёта: 5 блоков</td><td>Заказ / счёт</td></tr>
+    <tr><td>Справочники: номенклатура, цены, организации</td><td>1С</td><td>1С → CRM</td><td>Выбор позиций и цен</td><td>Справочники 1С</td></tr>
+    <tr><td>Оплата</td><td>1С</td><td>1С → CRM</td><td>Этап «Оплата», факт, дата, сумма</td><td>Платёж</td></tr>
+    <tr><td>Реализация / отгрузка</td><td>1С</td><td>1С → CRM</td><td>Этап «Отгрузка», дата</td><td>Реализация</td></tr>
+    <tr><td>Документы</td><td>1С</td><td>1С → CRM</td><td>Ссылки: УПД, ТТН, расходная накладная</td><td>Печатные формы</td></tr>
+    <tr><td>Причина закрытия</td><td>CRM</td><td>CRM → 1С</td><td>Справочник причин и комментарий</td><td>Причина закрытия заказа</td></tr>
+  </tbody></table>
+
+  <h3>Поток сделки</h3>
+  <div class="flow">
+    <div class="stage"><div class="name">0. Клиент и условия готовы <span class="m crm">CRM</span></div><div class="desc">Компания, контакт, ответственный, менеджер-выгодоприобретатель, договор/спецификация, условия и доставка заполнены. CRM проверяет обязательные поля.</div><div class="metrics"><span class="m sla">SLA: до создания счёта</span><span class="m kpi">KPI: полнота полей</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">1. Счёт создан в CRM <span class="m crm">CRM</span></div><div class="desc">Форма счёта: клиент и контакт, организация, условия поставки, доставка, договор; товары и цены — из справочников 1С. CRM сохраняет счёт и фиксирует номер.</div><div class="metrics"><span class="m kpi">KPI: скорость счёта</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">2. Счёт передан в 1С ⟳ <span class="m from1c">1С</span></div><div class="desc">По сохранённому счёту в 1С создаётся заказ; номер заказа возвращается в CRM. Поля клиента, менеджера, доставки, договора и спецификации передаются из CRM.</div><div class="metrics"><span class="m sla">Обмен: 2 мин</span><span class="m kpi">KPI: скорость заказа</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">3. Ожидание оплаты <span class="m crm">CRM</span></div><div class="desc">CRM ведёт задачу и следующее действие. Телефон приоритетнее письма; попытка фиксируется. При переносе оплаты — подстатус «Поздняя оплата».</div><div class="metrics"><span class="m sla">SLA: по ветке</span><span class="m kpi">KPI: доля оплат</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">4. Оплата поступила ⟳ <span class="m from1c">1С</span></div><div class="desc">1С фиксирует оплату и передаёт факт, дату и сумму; в CRM — этап «Оплата».</div><div class="metrics"><span class="m sla">Обмен: 5 мин</span><span class="m kpi">KPI: доля оплат</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">5. Реализация и отгрузка ⟳ <span class="m from1c">1С</span></div><div class="desc">1С создаёт реализацию; в CRM — этап «Отгрузка». Ссылки на счёт, реализацию, УПД, ТТН и расходную накладную.</div><div class="metrics"><span class="m sla">Обмен: 5 мин</span><span class="m kpi">KPI: % отгрузки</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage"><div class="name">6. Закрытие сделки <span class="m crm">CRM</span></div><div class="desc">CRM закрывает сделку после 100% оплаты и отгрузки. Причина и комментарий (канал обратной связи + причина) передаются в 1С.</div><div class="metrics"><span class="m kpi">KPI: доля закрытых</span></div></div>
+    <div class="arrow">▼</div>
+    <div class="stage" style="border-left-color:var(--danger)"><div class="name">Отказ / неоплата <span class="m crm">CRM</span></div><div class="desc">Сделка закрывается с причиной; справочник включает причины из 1С. Без комментария закрыть нельзя.</div><div class="metrics"><span class="m kpi">KPI: причина отказа</span></div></div>
+  </div>
+
+  <h3>Карточка счёта в CRM (создаётся в CRM)</h3>
+  <table><thead><tr><th>Блок</th><th>Состав</th><th>Источник</th></tr></thead><tbody>
+    <tr><td>Клиент и контакт</td><td>Компания, контакт, ИНН, КПП, адреса, e-mail, телефон</td><td>CRM (создаётся)</td></tr>
+    <tr><td>Организация</td><td>Организация, соглашение, склад</td><td>1С (справочник)</td></tr>
+    <tr><td>Условия поставки и доставка</td><td>Условия, способ доставки, адрес, комментарий</td><td>CRM</td></tr>
+    <tr><td>Договор и спецификация</td><td>Номер договора, номер спецификации</td><td>CRM (создаётся)</td></tr>
+    <tr><td>Товары и сумма</td><td>Позиции, количество, цена, сумма, НДС</td><td>Справочники 1С</td></tr>
+    <tr><td>Статусы и документы</td><td>Счёт, заказ 1С, оплата, реализация, УПД, ТТН, расходная накладная; ссылки</td><td>CRM + 1С → CRM</td></tr>
+  </tbody></table>
+
+  <h3>События обмена</h3>
+  <table><thead><tr><th>Событие</th><th>Направление</th><th>Куда в CRM</th><th>SLA</th></tr></thead><tbody>
+    <tr><td>Клиент, контакт, менеджер, договор, доставка изменены</td><td>CRM → 1С</td><td>Перед созданием счёта</td><td>По запросу</td></tr>
+    <tr><td>Счёт создан в CRM, заказ создан в 1С</td><td>CRM → 1С</td><td>Этап «Счёт выставлен»</td><td>2 мин</td></tr>
+    <tr><td>Номер заказа 1С получен</td><td>1С → CRM</td><td>Карточка счёта</td><td>2 мин</td></tr>
+    <tr><td>Оплата поступила</td><td>1С → CRM</td><td>Этап «Оплата»</td><td>5 мин</td></tr>
+    <tr><td>Реализация (отгрузка)</td><td>1С → CRM</td><td>Этап «Отгрузка»</td><td>5 мин</td></tr>
+    <tr><td>Документы сформированы</td><td>1С → CRM</td><td>Ссылки в сделке</td><td>Уточнить</td></tr>
+    <tr><td>Сделка закрыта, причина</td><td>CRM → 1С</td><td>—</td><td>Уточнить</td></tr>
+    <tr><td>Ошибка обмена</td><td>—</td><td>Уведомление ИТ</td><td>30 мин</td></tr>
+  </tbody></table>
+
+  <div class="note"><b>Отличие от ветки «Счёт и 1С»:</b> там счёт создаётся в 1С и CRM его только показывает; здесь счёт, договор и спецификация создаются в CRM, а 1С отвечает за справочники, оплату, реализацию и документы.</div>
 </div>
 
 <div class="panel" id="report">
